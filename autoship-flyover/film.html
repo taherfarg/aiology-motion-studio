@@ -6,11 +6,11 @@
 <style>html,body{margin:0;background:#06182c;overflow:hidden}canvas{display:block}</style>
 </head>
 <body>
-<canvas id="c" width="1440" height="1152"></canvas>
+<canvas id="c" width="1080" height="1920"></canvas>
 <script type="module">
 // WebGL2 film: the captured autoship.ae page as one plane, 34 pieces lifting off it,
 // one camera (camera.js), per-subframe accumulation for motion blur, depth of field once per frame.
-import { W, H, F, DEG, T_END, clamp01, sstep, lerp, makeCamera } from './camera.js';
+import { W, H, F, DEG, T_END, TILT, END_TOP, clamp01, sstep, lerp, makeCamera } from './camera.js';
 
 const BG = [6 / 255, 24 / 255, 44 / 255];          // navy around the page, from the hero palette
 const SHADOW = [3 / 255, 14 / 255, 28 / 255];
@@ -224,7 +224,7 @@ const mul3 = (a, b) => { const o = new Array(9); for (let c = 0; c < 3; c++) for
 // 0..1 how far a piece is lifted at time t (c = camera at t)
 function liftOf(p, t, c) {
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-  const d = cy - c.y - (cx - W / 2) * 0.25;                 // right side first (RTL reading order)
+  const d = cy - c.y - (cx - cap.W / 2) * 0.25;                 // right side first (RTL reading order)
   const L = sstep(1150, 430, d) * (1 - sstep(-420, -1250, d));
   const g = sstep(0.12 + hash(p.i, 1) * 0.25, 1.05 + hash(p.i, 1) * 0.25, t) * (1 - sstep(7.85, 8.5, t));
   return L * g;
@@ -255,7 +255,7 @@ function drawScene(t) {
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const ins = 2.5 * c.dive; gl.uniform4f(u.uMask, c.mask[0] + ins, c.mask[1] + ins, c.mask[2] - ins, c.mask[3] - ins); gl.uniform1f(u.uMaskR, c.maskR); gl.uniform1f(u.uOutside, c.outside);
   gl.uniform3f(u.uBg, ...BG); gl.uniform3f(u.uShadow, ...SHADOW); gl.uniform1f(u.uFocus, c.focus);
-  gl.uniform1f(u.uFog, 0.55 * (c.theta / (56 * DEG))); gl.uniform2f(u.uPage, cap.W, cap.H);
+  gl.uniform1f(u.uFog, 0.7 * (c.theta / (TILT * DEG))); gl.uniform2f(u.uPage, cap.W, cap.H);
   gl.uniform1i(u.uTex, 0); gl.activeTexture(gl.TEXTURE0);
   gl.uniform1f(u.uOpacity, 1);
 
@@ -311,14 +311,14 @@ function overlay(t) {
     gl.uniform4f(u.uRect, cx - w / 2, y + rise, w, h); quad();
   };
   const e = (a, b) => sstep(a, b, t), out = 1 - sstep(14.1, 14.5, t) * 0;
-  const hero = cam.at(t), bottom = 283 + cap.hero.h * cam.scaleEnd;       // hero sits 283..bottom on screen
+  const hero = cam.at(t), bottom = END_TOP + cap.hero.h * cam.scaleEnd;   // hero sits END_TOP..bottom on screen
   // logo above the hero, two-part line below it
   const lg = e(10.05, 10.6);
-  item(over.logo, W / 2, 283 / 2 - 34, 68, lg * out, (1 - lg) * 18);
+  item(over.logo, W / 2, END_TOP - 190, 76, lg * out, (1 - lg) * 18);
   const a1 = e(10.55, 11.05), a2 = e(11.15, 11.7);
-  const y1 = bottom + 46;
+  const y1 = bottom + 80;
   item(over.l1, W / 2, y1, over.l1.h, a1, (1 - a1) * 26);
-  item(over.l2, W / 2, y1 + 70, over.l2.h, a2, (1 - a2) * 26);
+  item(over.l2, W / 2, y1 + 78, over.l2.h, a2, (1 - a2) * 26);
   gl.disable(gl.BLEND);
 }
 
@@ -339,7 +339,7 @@ window.renderFrame = (t, n = 16, shutter = 0.5) => {
   }
   if (n > 1) mid = drawScene(t);   // depth at the frame's own time
   // resolve + CoC
-  const k = 17 * (mid.theta / (56 * DEG));
+  const k = 17 * (mid.theta / (TILT * DEG));
   gl.bindFramebuffer(gl.FRAMEBUFFER, FB.res); gl.viewport(0, 0, W, H);
   gl.useProgram(P.res.p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.acc);
@@ -358,7 +358,7 @@ window.renderFrame = (t, n = 16, shutter = 0.5) => {
 // screen speed in px per frame, for adaptive subframe counts
 window.motionAt = t => {
   const a = cam.at(Math.max(0, t - 1 / 120)), b = cam.at(Math.min(T_END, t + 1 / 120));
-  const pts = [[W / 2, cap.hero.y + 300], [0, a.y], [cap.W, a.y], [W / 2, a.y - 1200], [W / 2, a.y + 600]];
+  const pts = [[cap.W / 2, cap.hero.y + 300], [0, a.y], [cap.W, a.y], [cap.W / 2, a.y - 1200], [cap.W / 2, a.y + 600]];
   // compare where fixed page points land on screen at both times
   const proj = (c, x, y) => { const s = Math.sin(c.theta), co = Math.cos(c.theta); const dy = y - (c.y + c.D * s), dz = -c.D * co;
     const depth = -s * dy - co * dz, up = -co * dy + s * dz; return depth > 1 ? [W / 2 + F * (x - c.x) / depth, H / 2 - F * up / depth] : null; };

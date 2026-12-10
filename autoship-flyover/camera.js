@@ -1,6 +1,9 @@
 // One camera for the whole film, driven by one speed curve. Shared by film.html and check.mjs.
 // Coordinates: page px, x right, y down the page, z up off the page.
-export const W = 1440, H = 1152, F = 1880, DEG = Math.PI / 180, T_END = 14.5;
+// Portrait 9:16. F keeps the page's width framing of the old 1440-wide cut; the taller frame shows more of the page.
+export const W = 1080, H = 1920, F = 1410, DEG = Math.PI / 180, T_END = 14.5;
+export const TILT = 40;                    // glide tilt in degrees (lower than 56 so the tall frame stops short of the horizon)
+export const END_W = 1000, END_TOP = 690;  // hero on the end card: width and top edge, screen px
 export const clamp01 = x => Math.min(1, Math.max(0, x));
 export const sstep = (a, b, x) => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 export const lerp = (a, b, u) => a + (b - a) * u;
@@ -39,7 +42,6 @@ export function unproject(c, sx, sy, z) {
 
 export function makeCamera(cap) {
   const PH = cap.H, hero = cap.hero, X0 = cap.W / 2;
-  const Y0 = hero.y + hero.h * 0.3;                       // top half of the hero
   const yFooter = cap.footerTitle.y + cap.footerTitle.h / 2;
   const DT = 1 / 2400, N = Math.ceil(T_END / DT) + 2;
   const G = new Float64Array(N), S = new Float64Array(N);
@@ -48,15 +50,16 @@ export function makeCamera(cap) {
     G[i] = G[i - 1] + 0.5 * (share(a) + share(b)) * DT;
     S[i] = S[i - 1] + 0.5 * (riseV(a) + riseV(b)) * DT;
   }
+  let Y0 = 0;
   const look = (arr, t) => { const f = clamp01(t / T_END) * T_END / DT, i = Math.min(N - 2, Math.floor(f)); return lerp(arr[i], arr[i + 1], f - i); };
   const Stot = S[N - 1];
-  const cruise = (yFooter - Y0) / look(G, 8.0);           // footer title in the middle at 8.0
-  const glideY = t => Y0 + cruise * look(G, t);
-  const Dflight = t => { const u = clamp01(t / 7.75); return 1360 + 340 * (1 - (1 - u) * (1 - u)); };
+  let cruiseK = 0;                                         // set below: footer title in the middle at 8.0
+  const glideY = t => Y0 + cruiseK * look(G, t);
+  const Dflight = t => { const u = clamp01(t / 7.75); return 1880 + 300 * (1 - (1 - u) * (1 - u)); };
   const Dov = F * PH / (H - 84);                         // whole page, 42px top and bottom
   const D1 = Dov / 1.035;                                 // after the overhead creep
-  const scaleEnd = 1018 / hero.w, Dfin = F / scaleEnd;
-  const theta = t => 56 * DEG * (1 - sstep(8.15, 8.95, t));
+  const scaleEnd = END_W / hero.w, Dfin = F / scaleEnd;
+  const theta = t => TILT * DEG * (1 - sstep(8.15, 8.95, t));
   const rect = (x, y, w, h) => [x, y, x + w, y + h];
   const full = rect(0, 0, cap.W, PH), heroR = rect(hero.x, hero.y, hero.w, hero.h);
 
@@ -69,6 +72,9 @@ export function makeCamera(cap) {
     }
     return (lo + hi) / 2;
   }
+
+  Y0 = pinY(Dflight(0), TILT * DEG, 0, 330);          // page top edge in the upper part of the first frame, hero large below it
+  cruiseK = (yFooter - Y0) / look(G, 8.0);
 
   function at(t) {
     let y, D, th = 0, mask = full, maskR = 24, outside = 1, dive = 0;
@@ -85,13 +91,13 @@ export function makeCamera(cap) {
       mask = full.map((v, i) => lerp(v, heroR[i], e)); maskR = lerp(24, 38 / scaleEnd, e);
       outside = 1 - sstep(0, 0.7, p); dive = p;
       const y0 = H / 2 - (PH / 2) * F / D1;
-      const ypin = lerp(y0, 283, sstep(0.45, 1, p));
+      const ypin = lerp(y0, END_TOP, sstep(0.45, 1, p));
       y = mask[1] - (ypin - H / 2) * D / F;
     } else {
       const u = (t - 9.97) / (T_END - 9.97);
       D = Dfin / (1 + 0.02 * Math.pow(u, 1.5));
       mask = heroR; maskR = 38 / scaleEnd; outside = 0; dive = 1;
-      const cy = hero.y + hero.h / 2, syc = 283 + hero.h * scaleEnd / 2;
+      const cy = hero.y + hero.h / 2, syc = END_TOP + hero.h * scaleEnd / 2;
       y = cy - (syc - H / 2) * D / F;
     }
     return { t, x: X0, y, D, theta: th, focus: D, mask, maskR, outside, dive };
@@ -99,5 +105,5 @@ export function makeCamera(cap) {
 
   // time the glide's look-at point reaches page y
   const timeAtY = py => { let lo = 0, hi = 8.3; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (glideY(m) < py) lo = m; else hi = m; } return lo; };
-  return { at, timeAtY, cruise, Dov, Dfin, scaleEnd, glideY };
+  return { at, timeAtY, cruise: cruiseK, Dov, Dfin, scaleEnd, glideY };
 }

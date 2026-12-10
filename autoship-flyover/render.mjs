@@ -6,6 +6,7 @@ import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { W, H } from './camera.js';
 const { chromium } = pw;
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -19,12 +20,12 @@ const [mode = 'stills', arg] = process.argv.slice(2);
 await mkdir(path.join(ROOT, 'out'), { recursive: true });
 
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const p = await b.newPage({ viewport: { width: 1440, height: 1152 }, deviceScaleFactor: 1 });
+const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 p.on('console', m => console.log('[page]', m.text())); p.on('pageerror', e => { console.error('[page error]', e); process.exit(1); });
 await p.goto(`http://127.0.0.1:${port}/film.html`);
 await p.waitForFunction(() => window.ready);
 console.log('setup', await p.evaluate(() => window.setup()));
-const shot = () => p.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 1152 }, type: 'png' });
+const shot = () => p.screenshot({ clip: { x: 0, y: 0, width: W, height: H }, type: 'png' });
 const subframes = async t => Math.max(1, Math.min(16, Math.ceil(await p.evaluate(t => window.motionAt(t), t) / 2)));
 
 if (mode === 'stills') {
