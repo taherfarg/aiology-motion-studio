@@ -48,7 +48,7 @@ body = {"model": MODEL, "background": True,
         "response_modalities": ["video"],
         **({"generation_config": {"video_config": {"task": TASK}}} if TASK else {}),
         "response_format": {"type": "video", "aspect_ratio": "9:16", "duration": os.environ.get("DUR", "8s"),
-                            "resolution": "720p", "delivery": "inline"}}
+                            "resolution": os.environ.get("RES", "720p"), "delivery": "inline"}}
 t = time.time(); r = call(API, body); iid = r.get('id'); print('id', iid, r.get('status'))
 while r.get('status') not in ('completed', 'failed', 'cancelled', 'incomplete'):
     time.sleep(10); r = call(f"{API}/{iid}"); print('%4.0fs' % (time.time()-t), r.get('status'), flush=True)

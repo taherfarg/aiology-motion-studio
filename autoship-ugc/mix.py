@@ -2,18 +2,19 @@
 lines 4-6), cut at the pauses and placed on the film clock (film.html RETIME / CAPS); line 1 and line 6 stay frame-locked
 to her lips. Effects ducked under the voice, -14 LUFS, muxed onto the silent render -> out/autoship-ugc.mp4"""
 import subprocess, re, os
-DUR = 28.65
+DUR = 28.09
 def lufs(f):
     m = subprocess.run(['ffmpeg', '-i', f, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True).stderr
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', m)[-1])
 os.makedirs('out/vo', exist_ok=True)
-for n in (21, 22):   # room hum is all below 110 Hz; light denoise + gate the gaps; one gain per take
+TAKES = {21: 'shots/shot-21-C3.mp4', 22: 'shots/shot-22-C3-cut.mp4'}   # look C3, 1080p; 22 has a repeated word cut out
+for n in TAKES:   # room hum is all below 110 Hz; light denoise + gate the gaps; one gain per take
     f = f'out/vo/take-{n}.wav'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'shots/shot-{n}-C.mp4', '-vn', '-ac', '1', '-ar', '48000',
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', TAKES[n], '-vn', '-ac', '1', '-ar', '48000',
                     '-af', 'highpass=f=120,afftdn=nr=10:nf=-50,agate=threshold=0.01:ratio=3:attack=5:release=150', f], check=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-af', f'volume={-20 - lufs(f):.2f}dB', f'out/vo/lv-{n}.wav'], check=True)
 # (take, clip from s, clip to s, film start s)
-SEGS = [(21, 0.2, 4.5, 0.0), (21, 4.6, 8.0, 4.67), (21, 9.4, 13.7, 8.12), (22, 0.3, 15.0, 12.43)]
+SEGS = [(21, 0.09, 4.85, 0.0), (21, 4.9, 13.3, 5.04), (22, 1.0, 7.8, 13.47), (22, 7.8, 13.0, 21.3)]
 PLACE = []
 for k, (n, a, b, t0) in enumerate(SEGS):
     f = f'out/vo/seg-{k}.wav'
