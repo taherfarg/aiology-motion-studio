@@ -13,13 +13,20 @@ for n in TAKES:   # room hum is all below 110 Hz; light denoise + gate the gaps;
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', TAKES[n], '-vn', '-ac', '1', '-ar', '48000',
                     '-af', 'highpass=f=120,afftdn=nr=10:nf=-50,agate=threshold=0.01:ratio=3:attack=5:release=150', f], check=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-af', f'volume={-20 - lufs(f):.2f}dB', f'out/vo/lv-{n}.wav'], check=True)
+# take 21 restarts a word ("بيوص… بيوصلك"): drop the first attempt (clip 11.93-12.29) with a 12 ms crossfade;
+# take-21 times after the cut move 0.36 s earlier
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'out/vo/lv-21.wav', '-filter_complex',
+                '[0]atrim=0:11.93,asetpts=PTS-STARTPTS[a];[0]atrim=12.29,asetpts=PTS-STARTPTS[b];[a][b]acrossfade=d=0.012[o]',
+                '-map', '[o]', 'out/vo/lv-21c.wav'], check=True)
+os.replace('out/vo/lv-21c.wav', 'out/vo/lv-21.wav')
 # (take, clip from s, clip to s, film start s)
-SEGS = [(21, 0.09, 4.85, 0.0), (21, 4.9, 13.3, 5.04), (22, 1.0, 7.8, 13.47), (22, 7.8, 13.0, 21.3)]
+# (take, clip from, clip to, film start, fade s); take-21 times are after the word-restart cut above
+SEGS = [(21, 0.09, 4.85, 0.0, 0.08), (21, 4.9, 12.94, 5.04, 0.08), (22, 1.0, 7.8, 13.47, 0.08), (22, 7.8, 13.0, 21.3, 0.08)]
 PLACE = []
-for k, (n, a, b, t0) in enumerate(SEGS):
+for k, (n, a, b, t0, fd) in enumerate(SEGS):
     f = f'out/vo/seg-{k}.wav'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(a), '-to', str(b), '-i', f'out/vo/lv-{n}.wav',
-                    '-af', f'afade=t=in:d=0.05,afade=t=out:st={b - a - 0.1:.2f}:d=0.1', f], check=True)
+                    '-af', f'afade=t=in:d={min(fd, 0.05)},afade=t=out:st={b - a - fd:.2f}:d={fd}', f], check=True)
     PLACE.append((f, t0, 0))
 inp, chains = ['-i', 'out/sfx.wav'], []
 for k, (f, t0, tr) in enumerate(PLACE, 1):
