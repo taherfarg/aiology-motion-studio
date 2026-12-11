@@ -19,6 +19,11 @@ LINES = {
  3: 'Relaxed and explaining, she glances to the side as if at a phone and says: "من التطبيق بتختار عربيتك، والخدمة اللي تناسبك… وعرض السعر بيوصلك جاهز."',
  4: 'With a confident nod she says: "ترفع ورقك من الموبايل، وتتابع شحنتك خطوة بخطوة لحد ما تستلمها."',
  5: 'With a big warm smile to camera she says: "نزّل أوتوشيب… واشحن عربيتك وانت مطمّن." then holds the smile.',
+ # voice-only takes for the middle voice-over (only the audio is used): same voice as shots 1/5, one line each
+ 12: 'After half a second she says once, clearly and warmly, in the same voice: "مع أوتوشيب… كل حاجة بقت من موبايلك." then smiles silently.',
+ 13: 'After half a second she says once, clearly, naturally paced, in the same voice: "تختار عربيتك، والخدمة اللي تناسبك… وعرض السعر بيوصلك جاهز." then smiles silently.',
+ 14: 'After half a second she says once, lightly and confidently, in the same voice: "ترفع ورقك في ثواني…" then smiles silently and nods.',
+ 15: 'After half a second she says once, warmly, naturally paced, in the same voice: "وتتابع شحنتك خطوة بخطوة… من دبي، لحد باب بيتك." then smiles silently.',
 }
 AUDIO_NOTE = ("Use the attached audio as the exact soundtrack of the video: the presenter speaks precisely these words with "
   "frame-accurate lip-sync to that audio, same timing, starting when the speech starts and closing her mouth during the silences. "
