@@ -352,13 +352,13 @@ function drawDocsPage(g, t, sc) {
   const x = sc.x, y = sc.y, w = sc.w;
   txt(g, 'المستندات', x + w - 40, y + 118, 34, { w: 700, align: 'right' });
   // drop zone
-  const open = clamp01(spr(t, TL.docsDrop - 0.25, 1.9, 0.75)), got = t > TL.docsDrop + 0.2;
+  const open = clamp01(spr(t, TL.docsDrop - 0.25, 1.9, 0.75)), got = t >= TL.docsDrop + 0.32;   // = the moment the flying card lands
   g.save(); g.setLineDash(got ? [] : [14, 10]); g.lineWidth = 3; g.strokeStyle = got ? BLUE : '#B7BDCC';
   g.fillStyle = got ? 'rgba(0,123,255,0.06)' : '#fff';
   const zh = 330 + 30 * Math.sin(Math.PI * open) * (t < TL.docsDrop + 0.3 ? 1 : 0);
   rr(g, x + 32, y + 170, w - 64, zh, 30); g.fill(); g.stroke(); g.restore();
   if (!got) { tileIcon(g, 2, sc.cx, y + 300, 1.6, '#8C93A6'); txt(g, 'اسحب مستنداتك هنا', sc.cx, y + 400, 26, { w: 600, color: MUTE }); }
-  else { const s = clamp01(spr(t, TL.docsDrop + 0.2, 2, 0.7)); photo(g, IMG.docs, x + 52, y + 190, w - 104, 290 * Math.min(1, s), 20, 0.5, 0.45, 1.1); }
+  else photo(g, IMG.docs, x + 52, y + 190, w - 104, 290, 20, 0.5, 0.45, 1.1);
   DOCS.forEach((s, i) => {
     const ry = y + 600 + i * 120, p = clamp01(spr(t, TL.docsIn + 0.2 + i * 0.08, 1.6, 0.84)), c = TL.check[i];
     g.save(); g.globalAlpha = p; g.translate(0, (1 - p) * 30);

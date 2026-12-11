@@ -38,7 +38,9 @@ if (mode === 'stills' || mode === 'beats') {
   const out = arg || path.join(ROOT, 'out', 'film-silent.mp4');
   // PART=i/n renders frames [i*F/n, (i+1)*F/n) so several processes can share the work
   const F = Math.round(DUR * FPS), [pi, pn] = (process.env.PART || '0/1').split('/').map(Number);
-  const k0 = Math.floor(pi * F / pn), k1 = Math.floor((pi + 1) * F / pn), N = (k1 - k0) * SUB;
+  let k0 = Math.floor(pi * F / pn), k1 = Math.floor((pi + 1) * F / pn);
+  if (process.env.FRAMES) [k0, k1] = process.env.FRAMES.split('-').map(Number);   // re-render a frame range [k0, k1)
+  const N = (k1 - k0) * SUB;
   // tmix over SUB subframes, keep the last of each group: frame k = mean of subframes centred on k/60
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS * SUB), '-c:v', 'png', '-i', '-',
     '-vf', `tmix=frames=${SUB},select='eq(mod(n\\,${SUB})\\,${SUB - 1})',setpts=N/${FPS}/TB`, '-r', String(FPS),
