@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>Autoship UGC film</title>
+<style>
+  @font-face { font-family: 'Geist'; src: url(fonts/geist-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
+  @font-face { font-family: 'Plex'; src: url(fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2'); font-weight: 500; }
+  @font-face { font-family: 'Plex'; src: url(fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2'); font-weight: 600; }
+  @font-face { font-family: 'Plex'; src: url(fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2) format('woff2'); font-weight: 700; }
+  html, body { margin: 0; background: #F4F1EC; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Autoship talking-head + animation film, 1080x1920. Presenter only at the start and the end.
+// seek(t) draws frame t from scratch. Every event is pinned to a word of the voice-over (see SCRIPT/PLAN).
+'use strict';
+const W = 1080, H = 1920, DUR = 32.5;
+const BG = '#F4F1EC', NAVY = '#0B1B3F', BLUE = '#007BFF', INK = '#101521', MUTE = '#6B7184', LINE = '#E4E6EE', OK = '#18A957';
+const AR = "'Plex'", LAT = "'Geist'";
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+
+// ---------- timeline (seconds; derived from the measured voice-over phrases) ----------
+const INTRO_OFF = 0.55;   // film 0 = intro clip 0.55 s
+const OUTRO_AT = 24.2;    // outro clip 0 = film 24.2
+const TL = {
+  bubbles: 5.05, t1: 5.9, reveal: 6.55, logo: 7.45, home: 8.13, mobile: 9.2, tapOrder: 9.95,
+  order: 10.5, chip: 11.2, service: 11.76, seg: 12.3, rows: 12.6, ask: 13.0, quote: 13.18, ready: 14.55,
+  docsIn: 15.7, docsDrop: 16.3, check: [16.6, 16.85, 17.1], phoneOut: 17.35,
+  track: 17.9, steps: [18.3, 18.9, 19.5, 20.1], toMap: 20.4, dubai: 20.72, route0: 20.8, route1: 22.25,
+  home2: 22.4, delivered: 23.1, t2: 23.9, wipe2: 24.25, full2: 24.6, app: 25.6, url: 27.2,
+  end: 29.6, icon: 30.3, word: 30.7, site: 31.0, tag: 31.2,
+};
+const CAPS = [
+  [0.49, 3.53, 'عربيتك في دبي وعايز تشحنها لبلدك؟'], [4.25, 5.57, 'ومش عارف تبدأ منين؟'],
+  [7.0, 7.98, 'مع أوتوشيب…'], [8.13, 9.79, 'كل حاجة بقت من موبايلك.'],
+  [10.5, 11.55, 'تختار عربيتك،'], [11.76, 12.9, 'والخدمة اللي تناسبك…'], [13.18, 15.05, 'وعرض السعر بيوصلك جاهز.'],
+  [15.7, 17.1, 'ترفع ورقك في ثواني…'],
+  [17.9, 20.32, 'وتتابع شحنتك خطوة بخطوة…'], [20.72, 21.48, 'من دبي،'], [21.75, 23.04, 'لحد باب بيتك.'],
+  [25.58, 26.45, 'نزّل أوتوشيب…'], [26.95, 28.95, 'واشحن عربيتك وانت مطمّن.'],
+];
+
+// ---------- time helpers ----------
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const lerp = (a, b, u) => a + (b - a) * u;
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+const eio = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const eo = u => 1 - Math.pow(1 - u, 3);
+const ei = u => u * u * u;
+const sine = u => 0.5 - 0.5 * Math.cos(Math.PI * u);
+// closed-form damped spring 0 -> 1. Slower than the launch film: f ~1.3-1.9 Hz, z 0.75-0.9
+function spr(t, t0, f = 1.6, z = 0.82) {
+  if (t <= t0) return 0;
+  const tau = t - t0, w = 2 * Math.PI * f;
+  if (z >= 1) return 1 - Math.exp(-w * tau) * (1 + w * tau);
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * tau) * (Math.cos(wd * tau) + (z * w / wd) * Math.sin(wd * tau));
+}
+function chain(t, keys) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * spr(t, keys[i][0], keys[i][2] ?? 1.6, keys[i][3] ?? 0.82);
+  return v;
+}
+
+// ---------- drawing helpers ----------
+function rr(g, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function cover(g, img, x, y, w, h, fx = 0.5, fy = 0.5, zoom = 1) {
+  if (w <= 0 || h <= 0 || !img) return;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, s = Math.max(w / iw, h / ih) * zoom, sw = w / s, sh = h / s;
+  g.drawImage(img, (iw - sw) * fx, (ih - sh) * fy, sw, sh, x, y, w, h);
+}
+function photo(g, img, x, y, w, h, r, fx, fy, zoom) {
+  if (w < 0.5 || h < 0.5) return;
+  g.save(); rr(g, x, y, w, h, r); g.clip(); cover(g, img, x, y, w, h, fx, fy, zoom); g.restore();
+}
+function txt(g, s, x, y, size, { w = 600, color = INK, align = 'center', font = AR, base = 'middle', dir = 'rtl' } = {}) {
+  g.font = `${w} ${size}px ${font}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = base; g.direction = dir;
+  g.fillText(s, x, y);
+}
+function rise(g, p, box, draw) {          // content rises out of a mask line
+  if (p <= 0.001) return;
+  g.save(); g.beginPath(); g.rect(box[0], box[1], box[2], box[3]); g.clip();
+  g.translate(0, (1 - p) * box[3] * 0.9); g.globalAlpha *= clamp01(p * 1.4); draw(); g.restore();
+}
+function shadowed(g, blur, oy, a, fn) {
+  g.save(); g.shadowColor = `rgba(11,27,63,${a})`; g.shadowBlur = blur; g.shadowOffsetY = oy; fn(); g.restore();
+}
+function check(g, cx, cy, s, p, color = '#fff', lw = 5) {   // check mark drawn on with p 0..1
+  if (p <= 0) return;
+  const a = [cx - 0.42 * s, cy + 0.02 * s], b = [cx - 0.12 * s, cy + 0.3 * s], c = [cx + 0.44 * s, cy - 0.3 * s];
+  const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), L = (l1 + l2) * clamp01(p);
+  g.save(); g.strokeStyle = color; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(a[0], a[1]);
+  if (L <= l1) g.lineTo(a[0] + (b[0] - a[0]) * L / l1, a[1] + (b[1] - a[1]) * L / l1);
+  else { g.lineTo(b[0], b[1]); const u = (L - l1) / l2; g.lineTo(b[0] + (c[0] - b[0]) * u, b[1] + (c[1] - b[1]) * u); }
+  g.stroke(); g.restore();
+}
+function vehIcon(g, k, cx, cy, s, color) {
+  g.save(); g.translate(cx, cy); g.scale(s, s); g.strokeStyle = color; g.lineWidth = 3.2; g.lineJoin = 'round'; g.lineCap = 'round';
+  const wheel = (x, r = 6) => { g.beginPath(); g.arc(x, 12, r, 0, Math.PI * 2); g.stroke(); };
+  g.beginPath();
+  if (k === 0) { g.moveTo(-28, 12); g.lineTo(-28, 2); g.lineTo(-18, 0); g.lineTo(-10, -9); g.lineTo(10, -9); g.lineTo(18, 0); g.lineTo(28, 2); g.lineTo(28, 12); }
+  if (k === 1) { g.moveTo(-28, 12); g.lineTo(-28, -2); g.lineTo(-20, -14); g.lineTo(16, -14); g.lineTo(22, -2); g.lineTo(28, 0); g.lineTo(28, 12); }
+  if (k === 2) { g.moveTo(-30, 12); g.lineTo(-30, -4); g.lineTo(-22, -14); g.lineTo(-2, -14); g.lineTo(-2, -2); g.lineTo(30, -2); g.lineTo(30, 12); }
+  if (k === 3) { g.moveTo(-16, 12); g.lineTo(-4, -4); g.lineTo(10, -4); g.lineTo(16, 12); g.moveTo(-4, -4); g.lineTo(-8, -12); g.lineTo(-2, -12); }
+  g.stroke();
+  if (k === 3) { wheel(-18, 8); wheel(18, 8); } else { wheel(-16); wheel(16); }
+  g.restore();
+}
+
+// ---------- liquid glass (from the launch film, trimmed): refraction of a backdrop clone + rim light ----------
+const tmpc = () => { const c = document.createElement('canvas'); c.getContext('2d', { willReadFrequently: true }); return c; };
+const GC = { m: tmpc(), b: tmpc(), bd: tmpc(), o: tmpc() };
+function sized(c, w, h) { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d', { willReadFrequently: true }); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return g; }
+function glass(g, o) {
+  const pad = 4, x0 = Math.floor(o.x) - pad, y0 = Math.floor(o.y) - pad, w = Math.ceil(o.w) + 2 * pad + 1, h = Math.ceil(o.h) + 2 * pad + 1;
+  if (w < 4 || h < 4 || x0 > W || y0 > H || x0 + w < 0 || y0 + h < 0) return;
+  const bezel = o.bezel ?? 22, str = o.strength ?? 24, M = Math.ceil(str * 1.25) + 4;
+  const gm = sized(GC.m, w, h); gm.translate(-x0, -y0); gm.fillStyle = '#fff'; o.shape(gm);
+  const mk = gm.getImageData(0, 0, w, h).data;
+  const gb = sized(GC.b, w, h); gb.filter = `blur(${Math.max(1, bezel * 0.5)}px)`; gb.drawImage(GC.m, 0, 0); gb.filter = 'none';
+  const bl = gb.getImageData(0, 0, w, h).data;
+  const BW = w + 2 * M, BH = h + 2 * M, gd = sized(GC.bd, BW, BH);
+  gd.translate(M - x0, M - y0); o.backdrop(gd);
+  if (o.frost) { const t2 = sized(GC.o, BW, BH); t2.filter = `blur(${o.frost}px)`; t2.drawImage(GC.bd, 0, 0); gd.setTransform(1, 0, 0, 1, 0, 0); gd.clearRect(0, 0, BW, BH); gd.drawImage(GC.o, 0, 0); }
+  const bd = gd.getImageData(0, 0, BW, BH).data;
+  const go = sized(GC.o, w, h), out = go.createImageData(w, h), od = out.data;
+  const tint = o.tint ?? 0.1, tc = o.tintColor ?? [255, 255, 255], Lx = -0.55, Ly = -0.83;
+  const samp = (px, py, ch) => {
+    let ix = px + M, iy = py + M; ix = ix < 0 ? 0 : ix > BW - 1 ? BW - 1 : ix; iy = iy < 0 ? 0 : iy > BH - 1 ? BH - 1 : iy;
+    const x1 = ix | 0, y1 = iy | 0, fx = ix - x1, fy = iy - y1, x2 = Math.min(BW - 1, x1 + 1), y2 = Math.min(BH - 1, y1 + 1);
+    return (bd[(y1 * BW + x1) * 4 + ch] * (1 - fx) + bd[(y1 * BW + x2) * 4 + ch] * fx) * (1 - fy) + (bd[(y2 * BW + x1) * 4 + ch] * (1 - fx) + bd[(y2 * BW + x2) * 4 + ch] * fx) * fy;
+  };
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = (y * w + x) * 4, al = mk[i + 3];
+    if (al === 0) continue;
+    const v = bl[i + 3] / 255, gx = (bl[i + 7] - bl[i - 1]) / 510, gy = (bl[i + 3 + w * 4] - bl[i + 3 - w * 4]) / 510;
+    const gl = Math.hypot(gx, gy) + 1e-6, nx = -gx / gl, ny = -gy / gl;
+    let e = clamp01((1 - v) * 2.2); e = e * e;
+    const dx = nx * str * e, dy = ny * str * e;
+    const r = samp(x + dx, y + dy, 0), gg = samp(x + dx * 1.07, y + dy * 1.07, 1), b = samp(x + dx * 1.15, y + dy * 1.15, 2);
+    const ndl = nx * Lx + ny * Ly, rim = e * Math.max(0, ndl) * 0.7 + e * Math.max(0, -ndl) * 0.25;
+    const k = tint + rim;
+    od[i] = r + (tc[0] - r) * k; od[i + 1] = gg + (tc[1] - gg) * k; od[i + 2] = b + (tc[2] - b) * k; od[i + 3] = al * (o.alpha ?? 1);
+  }
+  go.putImageData(out, 0, 0);
+  g.save(); if (o.shadow !== 0) { g.shadowColor = 'rgba(11,27,63,0.22)'; g.shadowBlur = 40; g.shadowOffsetY = 16; }
+  g.drawImage(GC.o, x0, y0); g.restore();
+}
+
+// ---------- assets ----------
+const IMG = {}; let MAP = null, ROUTE = null, GRAIN = null;
+async function loadImg(k, src) { const i = new Image(); i.src = src; await i.decode(); IMG[k] = i; }
+const FR = { intro: new Map(), outro: new Map(), n: 192, fps: 24 };
+async function frameOf(kind, clipT) {
+  const k = Math.min(FR.n, Math.max(1, 1 + Math.floor(clipT * FR.fps)));
+  const cache = FR[kind];
+  if (!cache.has(k)) {
+    const i = new Image(); i.src = `frames/${kind}/${String(k).padStart(3, '0')}.jpg`; await i.decode(); cache.set(k, i);
+    if (cache.size > 6) cache.delete(cache.keys().next().value);
+  }
+  return cache.get(k);
+}
+function tinted(img, color) {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return c;
+}
+
+// ---------- background ----------
+function drawBG(g) {
+  g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  const gr = g.createRadialGradient(W / 2, 760, 80, W / 2, 900, 1250);
+  gr.addColorStop(0, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(226,221,212,0.6)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+
+// ---------- presenter ----------
+async function drawPresenter(g, kind, clipT, rect, zoom = 1, fy = 0.4) {
+  const f = await frameOf(kind, clipT);
+  g.save(); rr(g, rect.x, rect.y, rect.w, rect.h, rect.r || 0); g.clip();
+  cover(g, f, rect.x, rect.y, rect.w, rect.h, 0.5, fy, zoom); g.restore();
+  return f;
+}
+const PH = { w: 600, h: 1270, r: 72, bez: 18 }, PS = 1.08;   // phone drawn at PS x its logical size
+function phoneCY(t) {
+  return chain(t, [[0, 900], [TL.quote - 0.25, 975, 1.4, 0.86], [TL.phoneOut, 2950, 1.3, 0.95]]);
+}
+function phoneScreen(t) { const cy = phoneCY(t); return { x: W / 2 - PH.w / 2, y: cy - PH.h / 2, w: PH.w, h: PH.h, r: PH.r, cx: W / 2, cy }; }
+function phoneOuter(t) { const cy = phoneCY(t); return { x: W / 2 - PH.w * PS / 2, y: cy - PH.h * PS / 2, w: PH.w * PS, h: PH.h * PS, r: PH.r * PS, cx: W / 2, cy }; }
+function phoneXf(g, sc) { g.translate(sc.cx, sc.cy); g.scale(PS, PS); g.translate(-sc.cx, -sc.cy); }
+
+async function sceneIntro(g, t) {
+  // full-frame presenter with a slow push-in; from t1 the frame becomes the phone screen
+  const clipT = t + INTRO_OFF;
+  const p = clamp01(spr(t, TL.t1, 1.25, 0.9));
+  const sc = phoneOuter(t), scL = phoneScreen(t);
+  const rect = { x: lerp(0, sc.x, p), y: lerp(0, sc.y, p), w: lerp(W, sc.w, p), h: lerp(H, sc.h, p), r: lerp(0, sc.r, p) };
+  const zoom = lerp(1 + 0.06 * eio(seg(t, 0, TL.t1)), 1.0, p);
+  if (p > 0.002) {
+    drawBG(g);
+    const bz = PH.bez * PS * clamp01(spr(t, TL.t1 + 0.35, 1.8, 0.85));
+    shadowed(g, 80 * p, 36 * p, 0.28 * p, () => { g.fillStyle = '#0E1220'; rr(g, rect.x - bz, rect.y - bz, rect.w + 2 * bz, rect.h + 2 * bz, rect.r + bz); g.fill(); });
+  }
+  const frame = await drawPresenter(g, 'intro', clipT, rect, zoom, 0.38);
+  // "?" glass bubbles on "منين؟"
+  const B = [[200, 700, 108, 0], [870, 540, 86, 0.15], [880, 900, 70, 0.3]];
+  for (const [bx, by, br, d] of B) {
+    const s = clamp01(spr(t, TL.bubbles + d, 1.9, 0.62)) * (1 - clamp01(spr(t, TL.t1 - 0.1, 2.2, 1)));
+    if (s < 0.02) continue;
+    const fl = Math.sin((t - TL.bubbles) * 2.2 + d * 9) * 10, R = br * Math.min(s, 1.15), cx = bx, cy = by + fl;
+    glass(g, { x: cx - R, y: cy - R, w: 2 * R, h: 2 * R, bezel: 26, strength: 22, tint: 0.16,
+      shape: m => { m.beginPath(); m.arc(cx, cy, R, 0, Math.PI * 2); m.fill(); },
+      backdrop: b => cover(b, frame, 0, 0, W, H, 0.5, 0.38, zoom) });
+    txt(g, '؟', cx, cy + R * 0.06, R * 1.05, { w: 700, color: '#fff' });
+  }
+  // blue circle wipe inside the screen -> splash
+  if (t >= TL.reveal) {
+    const u = eio(seg(t, TL.reveal, TL.reveal + 0.5));
+    g.save(); rr(g, rect.x, rect.y, rect.w, rect.h, rect.r); g.clip();
+    g.beginPath(); g.arc(sc.cx, sc.cy, u * 800, 0, Math.PI * 2); g.clip(); phoneXf(g, scL); drawSplash(g, t, scL); g.restore();
+  }
+}
+
+// ---------- phone screens ----------
+function statusBar(g, sc, dark) {
+  const c = dark ? '#fff' : INK;
+  txt(g, '9:41', sc.x + 70, sc.y + 44, 22, { w: 600, font: LAT, dir: 'ltr', color: c });
+  g.fillStyle = c; rr(g, sc.x + sc.w - 92, sc.y + 36, 40, 17, 5); g.fill();
+  g.fillStyle = '#0E1220'; rr(g, sc.cx - 62, sc.y + 22, 124, 36, 18); g.fill();   // island
+}
+function drawSplash(g, t, sc) {
+  g.fillStyle = BLUE; g.fillRect(sc.x, sc.y, sc.w, sc.h);
+  const s = clamp01(spr(t, TL.logo - 0.12, 1.9, 0.6)), s2 = spr(t, TL.logo - 0.12, 1.9, 0.6);
+  if (s2 > 0.01) {
+    const iw = 170 * s2; g.drawImage(IMG.boatW, sc.cx - iw / 2, sc.cy - 120 - iw / 2, iw, iw);
+  }
+  rise(g, clamp01(spr(t, TL.logo + 0.1, 1.7, 0.82)), [sc.x, sc.cy + 10, sc.w, 110], () => {
+    const lw = 300, lh = lw * IMG.logoText.height / IMG.logoText.width;
+    g.drawImage(IMG.logoText, sc.cx - lw / 2, sc.cy + 30, lw, lh);
+  });
+  statusBar(g, sc, true);
+}
+function tileIcon(g, k, cx, cy, s, color) {
+  g.save(); g.translate(cx, cy); g.scale(s, s); g.strokeStyle = color; g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath();
+  if (k === 0) { rr(g, -16, -20, 32, 40, 5); g.moveTo(-8, -6); g.lineTo(8, -6); g.moveTo(-8, 4); g.lineTo(8, 4); g.moveTo(-8, 13); g.lineTo(2, 13); }
+  if (k === 1) { g.arc(0, -4, 12, Math.PI * 0.85, Math.PI * 2.15); g.lineTo(0, 20); g.closePath(); g.moveTo(4, -4); g.arc(0, -4, 4, 0, Math.PI * 2); }
+  if (k === 2) { g.moveTo(-16, 20); g.lineTo(-16, -20); g.lineTo(6, -20); g.lineTo(16, -10); g.lineTo(16, 20); g.closePath(); g.moveTo(-6, 6); g.lineTo(0, -2); g.lineTo(6, 6); g.moveTo(0, -2); g.lineTo(0, 14); }
+  if (k === 3) { g.arc(0, 0, 18, 0, Math.PI * 2); g.moveTo(-6, -4); g.arc(0, -4, 6, Math.PI, Math.PI * 2.4); g.moveTo(0, 10); g.lineTo(0, 11); }
+  g.stroke(); g.restore();
+}
+function drawHome(g, t, sc) {
+  g.fillStyle = '#F6F7FB'; g.fillRect(sc.x, sc.y, sc.w, sc.h);
+  statusBar(g, sc, false);
+  const x = sc.x, y = sc.y, w = sc.w;
+  g.drawImage(IMG.boat, x + w - 84, y + 92, 48, 48);
+  txt(g, 'أهلاً بيك', x + w - 100, y + 117, 30, { w: 700, align: 'right' });
+  txt(g, 'AutoShip', x + 44, y + 117, 28, { w: 700, font: LAT, dir: 'ltr', align: 'left', color: BLUE });
+  // hero card
+  const hp = clamp01(spr(t, TL.home + 0.15, 1.6, 0.85));
+  shadowed(g, 30, 12, 0.14, () => photo(g, IMG.carPort, x + 32, y + 176 + (1 - hp) * 60, w - 64, 420, 34, 0.5, 0.6, 1.05 + 0.04 * seg(t, TL.home, TL.order)));
+  g.save(); rr(g, x + 32, y + 176 + (1 - hp) * 60, w - 64, 420, 34); g.clip();
+  const gr = g.createLinearGradient(0, y + 400, 0, y + 600); gr.addColorStop(0, 'rgba(11,27,63,0)'); gr.addColorStop(1, 'rgba(11,27,63,0.82)');
+  g.fillStyle = gr; g.fillRect(x, y + 380, w, 240);
+  txt(g, 'اشحن مركبتك لأي مكان', x + w - 66, y + 540 + (1 - hp) * 60, 34, { w: 700, color: '#fff', align: 'right' });
+  g.restore();
+  const tiles = ['طلب شحن', 'تتبع الشحنة', 'المستندات', 'الدعم'];
+  tiles.forEach((s, i) => {
+    const col = i % 2, row = Math.floor(i / 2), tw = (w - 64 - 20) / 2, th = 200;
+    const tx = x + w - 32 - tw - col * (tw + 20), ty = y + 630 + row * (th + 20);
+    const p = clamp01(spr(t, TL.home + 0.35 + i * 0.09, 1.7, 0.8));
+    const tap = i === 0 ? Math.sin(Math.PI * seg(t, TL.tapOrder, TL.tapOrder + 0.3)) : 0;
+    g.save(); g.globalAlpha = p; g.translate(tx + tw / 2, ty + th / 2 + (1 - p) * 40); g.scale(1 - 0.05 * tap, 1 - 0.05 * tap);
+    shadowed(g, 18, 6, 0.08, () => { g.fillStyle = i === 0 ? BLUE : '#fff'; rr(g, -tw / 2, -th / 2, tw, th, 28); g.fill(); });
+    tileIcon(g, i, tw / 2 - 52, -th / 2 + 58, 1.3, i === 0 ? '#fff' : BLUE);
+    txt(g, s, tw / 2 - 28, th / 2 - 46, 28, { w: 700, align: 'right', color: i === 0 ? '#fff' : INK });
+    g.restore();
+  });
+  if (t > TL.tapOrder) {   // tap ring
+    const u = seg(t, TL.tapOrder, TL.tapOrder + 0.5), tw = (w - 84) / 2;
+    g.strokeStyle = `rgba(255,255,255,${0.8 * (1 - u)})`; g.lineWidth = 4; g.beginPath(); g.arc(x + w - 32 - tw / 2, y + 730, 20 + 70 * eo(u), 0, Math.PI * 2); g.stroke();
+  }
+}
+const VEH = ['سيدان', 'دفع رباعي', 'بيك أب', 'موتوسيكل'];
+function drawOrder(g, t, sc) {
+  g.fillStyle = '#F6F7FB'; g.fillRect(sc.x, sc.y, sc.w, sc.h);
+  statusBar(g, sc, false);
+  const x = sc.x, y = sc.y, w = sc.w;
+  txt(g, 'طلب شحن جديد', x + w - 40, y + 118, 34, { w: 700, align: 'right' });
+  // vehicle photo card ("عربيتك")
+  const vp = clamp01(spr(t, TL.order, 1.5, 0.84));
+  shadowed(g, 30, 12, 0.12 * vp, () => { g.globalAlpha = vp; photo(g, IMG.suv, x + 32, y + 170 + (1 - vp) * 80, w - 64, 300, 30, 0.5, 0.62, 1.25); });
+  // vehicle chips, selection ring slides to SUV
+  const cw = (w - 64 - 3 * 12) / 4, cy0 = y + 500;
+  const sel = lerp(0, 1, clamp01(spr(t, TL.chip, 1.7, 0.72)));
+  VEH.forEach((s, i) => {
+    const p = clamp01(spr(t, TL.order + 0.25 + i * 0.07, 1.8, 0.8));
+    const cx = x + w - 32 - cw / 2 - i * (cw + 12);
+    g.save(); g.globalAlpha = p; g.translate(0, (1 - p) * 30);
+    g.fillStyle = '#fff'; rr(g, cx - cw / 2, cy0, cw, 128, 24); g.fill();
+    vehIcon(g, i, cx, cy0 + 48, 1.05, i === 1 && t > TL.chip + 0.15 ? BLUE : '#3A4256');
+    txt(g, s, cx, cy0 + 100, 21, { w: 600, color: '#3A4256' });
+    g.restore();
+  });
+  if (t > TL.chip - 0.05) {   // ring
+    const cx = x + w - 32 - cw / 2 - sel * (cw + 12), a = clamp01(seg(t, TL.chip - 0.05, TL.chip + 0.15));
+    g.save(); g.globalAlpha = a; g.strokeStyle = BLUE; g.lineWidth = 4; rr(g, cx - cw / 2, cy0, cw, 128, 24); g.stroke(); g.restore();
+  }
+  // service segmented control ("والخدمة")
+  const sp = clamp01(spr(t, TL.service, 1.6, 0.84));
+  if (sp > 0.01) {
+    g.save(); g.globalAlpha = sp; g.translate(0, (1 - sp) * 40);
+    txt(g, 'نوع الشحن', x + w - 40, y + 680, 24, { w: 600, align: 'right', color: MUTE });
+    g.fillStyle = '#E9ECF3'; rr(g, x + 32, y + 712, w - 64, 92, 46); g.fill();
+    const half = (w - 64 - 12) / 2, k = clamp01(spr(t, TL.seg, 1.8, 0.7));
+    if (t > TL.seg) {   // liquid highlight: stretches while it travels
+      const fromX = x + 38 + half / 2 + half / 2, toX = x + w - 38 - half / 2;
+      const hx = lerp(x + w / 2, toX, k), stretch = 1 + 0.35 * Math.sin(Math.PI * clamp01(k));
+      const hw = lerp(60, half, clamp01(spr(t, TL.seg, 2.2, 0.9))) * Math.min(stretch, 1.3);
+      shadowed(g, 14, 4, 0.12, () => { g.fillStyle = '#fff'; rr(g, hx - hw / 2, y + 718, hw, 80, 40); g.fill(); });
+    }
+    txt(g, 'حاوية مشتركة', x + w - 38 - half / 2, y + 760, 26, { w: 700, color: t > TL.seg + 0.15 ? BLUE : '#3A4256' });
+    txt(g, 'حاوية خاصة', x + 38 + half / 2, y + 760, 26, { w: 600, color: '#3A4256' });
+    g.restore();
+  }
+  // route rows
+  [['من', 'دبي'], ['إلى', 'الجزائر']].forEach(([k, v], i) => {
+    const ry = y + 860 + i * 86, p = clamp01(spr(t, TL.rows + i * 0.12, 1.7, 0.84));
+    rise(g, p, [x + 20, ry - 40, w - 40, 80], () => {
+      txt(g, k, x + w - 44, ry, 26, { w: 500, color: MUTE, align: 'right' }); txt(g, v, x + 44, ry, 28, { w: 700, align: 'left' });
+    });
+    g.fillStyle = LINE; g.fillRect(x + 40, ry + 40, (w - 80) * p, 2);
+  });
+  // button
+  const bp = clamp01(spr(t, TL.rows + 0.25, 1.6, 0.84)), press = Math.sin(Math.PI * seg(t, TL.ask, TL.ask + 0.26));
+  if (bp > 0.01) {
+    const bw = (w - 64) * (1 - 0.04 * press), bh = 100 * (1 - 0.04 * press), by = y + sc.h - 150 + (1 - bp) * 60;
+    g.save(); g.globalAlpha = bp; g.fillStyle = NAVY; rr(g, sc.cx - bw / 2, by - bh / 2, bw, bh, 50); g.fill();
+    txt(g, 'اطلب عرض السعر', sc.cx, by + 2, 30, { w: 700, color: '#fff' }); g.restore();
+  }
+}
+const DOCS = ['ملكية السيارة', 'جواز السفر', 'الفاتورة'];
+function drawDocsPage(g, t, sc) {
+  g.fillStyle = '#F6F7FB'; g.fillRect(sc.x, sc.y, sc.w, sc.h);
+  statusBar(g, sc, false);
+  const x = sc.x, y = sc.y, w = sc.w;
+  txt(g, 'المستندات', x + w - 40, y + 118, 34, { w: 700, align: 'right' });
+  // drop zone
+  const open = clamp01(spr(t, TL.docsDrop - 0.25, 1.9, 0.75)), got = t > TL.docsDrop + 0.2;
+  g.save(); g.setLineDash(got ? [] : [14, 10]); g.lineWidth = 3; g.strokeStyle = got ? BLUE : '#B7BDCC';
+  g.fillStyle = got ? 'rgba(0,123,255,0.06)' : '#fff';
+  const zh = 330 + 30 * Math.sin(Math.PI * open) * (t < TL.docsDrop + 0.3 ? 1 : 0);
+  rr(g, x + 32, y + 170, w - 64, zh, 30); g.fill(); g.stroke(); g.restore();
+  if (!got) { tileIcon(g, 2, sc.cx, y + 300, 1.6, '#8C93A6'); txt(g, 'اسحب مستنداتك هنا', sc.cx, y + 400, 26, { w: 600, color: MUTE }); }
+  else { const s = clamp01(spr(t, TL.docsDrop + 0.2, 2, 0.7)); photo(g, IMG.docs, x + 52, y + 190, w - 104, 290 * Math.min(1, s), 20, 0.5, 0.45, 1.1); }
+  DOCS.forEach((s, i) => {
+    const ry = y + 600 + i * 120, p = clamp01(spr(t, TL.docsIn + 0.2 + i * 0.08, 1.6, 0.84)), c = TL.check[i];
+    g.save(); g.globalAlpha = p; g.translate(0, (1 - p) * 30);
+    g.fillStyle = '#fff'; rr(g, x + 32, ry - 48, w - 64, 96, 26); g.fill();
+    txt(g, s, x + w - 64, ry, 28, { w: 600, align: 'right' });
+    const cp = clamp01(spr(t, c, 2.0, 0.7)), R = 24;
+    g.fillStyle = cp > 0.02 ? OK : '#E3E6EE'; g.beginPath(); g.arc(x + 80, ry, R * (cp > 0.02 ? Math.min(1.12, 0.6 + 0.6 * spr(t, c, 2.4, 0.55)) : 1), 0, Math.PI * 2); g.fill();
+    check(g, x + 80, ry, 26, seg(t, c + 0.05, c + 0.32), '#fff', 5);
+    g.restore();
+  });
+}
+async function scenePhone(g, t) {
+  drawBG(g);
+  const sc = phoneScreen(t);
+  if (sc.y > H) return sc;
+  g.save(); phoneXf(g, sc);
+  shadowed(g, 80 / PS, 36 / PS, 0.28, () => { g.fillStyle = '#0E1220'; rr(g, sc.x - PH.bez, sc.y - PH.bez, sc.w + 2 * PH.bez, sc.h + 2 * PH.bez, sc.r + PH.bez); g.fill(); });
+  g.save(); rr(g, sc.x, sc.y, sc.w, sc.h, sc.r); g.clip();
+  // page stack: splash -> home (slides up) -> order (pushed in from left) -> docs (pushed)
+  const up = eio(seg(t, TL.home, TL.home + 0.7));
+  const push1 = clamp01(spr(t, TL.order - 0.2, 1.5, 0.9)), push2 = clamp01(spr(t, TL.docsIn + 0.05, 1.5, 0.9));
+  if (push1 < 0.999) {
+    g.save(); g.translate(push1 * sc.w * 0.3, 0);
+    if (up > 0) drawHome(g, t, sc);
+    if (up < 1) { g.save(); g.translate(0, -up * sc.h); drawSplash(g, t, sc); g.restore(); }
+    g.restore();
+  }
+  if (push1 > 0.001 && push2 < 0.999) { g.save(); g.translate((push1 - 1) * sc.w + push2 * sc.w * 0.3, 0); drawOrder(g, t, sc); g.restore(); }
+  if (push2 > 0.001) { g.save(); g.translate((push2 - 1) * sc.w, 0); drawDocsPage(g, t, sc); g.restore(); }
+  g.restore();
+  // home bar
+  g.fillStyle = 'rgba(16,21,33,0.5)'; rr(g, sc.cx - 80, sc.y + sc.h - 22, 160, 7, 4); g.fill();
+  g.restore();
+  return sc;
+}
+function drawQuoteCard(g, t, scene) {
+  // glass notification above the phone: "عرض السعر" ... "جاهز ✓"
+  const inP = spr(t, TL.quote, 1.5, 0.74), out = clamp01(spr(t, TL.docsIn - 0.2, 1.6, 0.92));
+  if (inP < 0.01 || out > 0.995) return;
+  const cw = 880, ch = 190, cx = W / 2, cy = lerp(-140, 250, inP) - out * 520;
+  const x = cx - cw / 2, y = cy - ch / 2;
+  glass(g, { x, y, w: cw, h: ch, bezel: 30, strength: 26, tint: 0.55, frost: 10,
+    shape: m => { rr(m, x, y, cw, ch, 52); m.fill(); }, backdrop: scene });
+  g.drawImage(IMG.boat, x + cw - 132, y + 45, 96, 96);
+  txt(g, 'أوتوشيب', x + cw - 160, y + 68, 26, { w: 600, align: 'right', color: MUTE });
+  txt(g, 'عرض السعر', x + cw - 160, y + 122, 40, { w: 700, align: 'right' });
+  const ready = clamp01(spr(t, TL.ready, 1.8, 0.66));
+  if (t < TL.ready) {   // spinner while it is coming
+    g.save(); g.translate(x + 110, y + ch / 2); g.rotate(t * 7); g.strokeStyle = BLUE; g.lineWidth = 6; g.lineCap = 'round';
+    g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 1.4); g.stroke(); g.restore();
+  } else {
+    const s = Math.min(1.1, spr(t, TL.ready, 2.2, 0.55));
+    g.fillStyle = OK; rr(g, x + 40, y + ch / 2 - 40 * s, 190 * s, 80 * s, 40 * s); g.fill();
+    if (s > 0.5) { txt(g, 'جاهز', x + 40 + 190 * s - 44, y + ch / 2 + 2, 32 * s, { w: 700, color: '#fff', align: 'right' }); check(g, x + 78, y + ch / 2, 30 * s, seg(t, TL.ready + 0.1, TL.ready + 0.4), '#fff', 5); }
+  }
+}
+function drawDocsFly(g, t, sc) {
+  // the document photo flies in, hovers, then drops into the phone's upload zone
+  const a = clamp01(spr(t, TL.docsIn, 1.5, 0.8)), d = eio(seg(t, TL.docsDrop, TL.docsDrop + 0.32));
+  if (a < 0.01 || d >= 1) return;
+  const w0 = 520, h0 = 700, x0 = lerp(W + 400, W / 2 + 40, a), y0 = lerp(300, 360, a), rot = lerp(0.35, -0.07, a);
+  const tx = sc.cx, ty = sc.cy + (sc.y + 335 - sc.cy) * PS, tw = (sc.w - 104) * PS, th = 290 * PS;
+  const cx = lerp(x0, tx, d), cy = lerp(y0, ty, d), w = lerp(w0, tw, d), h = lerp(h0, th, d), r = lerp(rot, 0, d);
+  g.save(); g.translate(cx, cy); g.rotate(r);
+  shadowed(g, 60 * (1 - d), 30 * (1 - d), 0.3, () => photo(g, IMG.docs, -w / 2, -h / 2, w, h, 26, 0.5, 0.45, 1.1));
+  g.restore();
+}
+
+// ---------- tracking: steps panel -> map ----------
+const STEPS = [['التحميل في الحاوية', 'ميناء دبي', 'contIn'], ['الشحن', 'على السفينة', 'crane'], ['في البحر', 'البحر الأحمر ← قناة السويس', 'ship'], ['الوصول', 'ميناء الجزائر', 'arrive']];
+function drawSteps(g, t) {
+  const p = clamp01(spr(t, TL.track - 0.45, 1.4, 0.88)), away = eio(seg(t, TL.toMap, TL.toMap + 0.55));
+  if (p < 0.005 || away >= 1) return;
+  const x = 48, w = W - 96, y = lerp(H + 40, 250, p) + away * 1200, h = 1290;
+  g.save(); g.globalAlpha = 1 - away * 0.4;
+  shadowed(g, 60, 24, 0.16, () => { g.fillStyle = '#fff'; rr(g, x, y, w, h, 56); g.fill(); });
+  txt(g, 'تتبع الشحنة', x + w - 56, y + 96, 46, { w: 700, align: 'right' });
+  txt(g, 'دبي ← الجزائر', x + w - 56, y + 156, 28, { w: 600, align: 'right', color: MUTE });
+  g.drawImage(IMG.boat, x + 50, y + 62, 72, 72);
+  STEPS.forEach(([a, b, img], i) => {
+    const ry = y + 280 + i * 250, rp = clamp01(spr(t, TL.track + 0.05 + i * 0.1, 1.6, 0.84)), c = TL.steps[i];
+    const active = clamp01(spr(t, c, 1.8, 0.75)) - (i < 3 ? clamp01(spr(t, TL.steps[i + 1], 1.8, 0.9)) : 0);
+    g.save(); g.globalAlpha *= rp; g.translate(0, (1 - rp) * 50);
+    if (active > 0.01) { g.fillStyle = `rgba(0,123,255,${0.07 * active})`; rr(g, x + 24, ry - 20, w - 48, 220, 36); g.fill(); }
+    photo(g, IMG[img], x + w - 56 - 190, ry, 190, 180, 26, 0.5, 0.5, 1.15 + 0.08 * seg(t, c - 0.5, c + 2));
+    txt(g, a, x + w - 280, ry + 62, 36, { w: 700, align: 'right' });
+    txt(g, b, x + w - 280, ry + 118, 26, { w: 500, align: 'right', color: MUTE });
+    // timeline dot + line
+    const dx = x + 92, done = clamp01(spr(t, c, 2.0, 0.7));
+    if (i < 3) { g.fillStyle = LINE; g.fillRect(dx - 3, ry + 120, 6, 220); g.fillStyle = BLUE; g.fillRect(dx - 3, ry + 120, 6, 220 * eio(seg(t, c + 0.1, TL.steps[i + 1]))); }
+    g.fillStyle = done > 0.02 ? BLUE : '#E3E6EE'; g.beginPath(); g.arc(dx, ry + 90, 30 * (done > 0.02 ? Math.min(1.12, 0.7 + 0.45 * spr(t, c, 2.4, 0.55)) : 1), 0, Math.PI * 2); g.fill();
+    check(g, dx, ry + 90, 30, seg(t, c + 0.05, c + 0.3), '#fff', 5);
+    g.restore();
+  });
+  g.restore();
+}
+function catmull(P, n = 24) {   // smooth polyline through points
+  const out = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+    for (let k = 0; k < n; k++) {
+      const u = k / n, u2 = u * u, u3 = u2 * u;
+      out.push([0, 1].map(j => 0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * u + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * u3)));
+    }
+  }
+  out.push(P[P.length - 1]); return out;
+}
+const MAPW = 1100;
+function mapCam(t) {
+  const z = lerp(2.3, 1.0, eio(seg(t, TL.dubai, TL.route1 - 0.1)));
+  const D = MAP.dubai, C = [0.5, 0.55];
+  const f = eio(seg(t, TL.dubai, TL.route1 - 0.1));
+  const MH = MAPW / MAP.aspect;
+  return { z, fx: lerp(D[0], C[0], f), fy: lerp(D[1], C[1], f), MH, cx: W / 2, cy: 800 };
+}
+function mp(c, u, v) { return [c.cx + (u - c.fx) * MAPW * c.z, c.cy + (v - c.fy) * c.MH * c.z]; }
+function routeLen() { if (ROUTE.L) return ROUTE.L; let L = [0]; for (let i = 1; i < ROUTE.pts.length; i++) L.push(L[i - 1] + Math.hypot((ROUTE.pts[i][0] - ROUTE.pts[i - 1][0]) * MAP.aspect, ROUTE.pts[i][1] - ROUTE.pts[i - 1][1])); ROUTE.L = L; return L; }
+function routeAt(p) {
+  const L = routeLen(), tot = L[L.length - 1], s = p * tot;
+  let i = 1; while (i < L.length - 1 && L[i] < s) i++;
+  const u = (s - L[i - 1]) / (L[i] - L[i - 1] || 1), a = ROUTE.pts[i - 1], b = ROUTE.pts[i];
+  return { pt: [lerp(a[0], b[0], u), lerp(a[1], b[1], u)], i, ang: Math.atan2((b[1] - a[1]), (b[0] - a[0]) * MAP.aspect) };
+}
+const ROUTE_P = t => eio(seg(t, TL.route0, TL.route1));
+function drawMap(g, t) {
+  const show = seg(t, TL.toMap - 0.1, TL.toMap + 0.3);
+  if (show <= 0) return;
+  const c = mapCam(t), D = MAP.dubai, R = 4.6 * c.z;
+  g.fillStyle = NAVY;
+  for (const [u, v, d] of MAP.dotsD) {
+    const a = clamp01(spr(t, TL.toMap - 0.1 + d * 2.2, 2.0, 0.8));
+    if (a < 0.02) continue;
+    const [x, y] = mp(c, u, v); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
+    g.globalAlpha = 0.85 * Math.min(1, a); g.beginPath(); g.arc(x, y, R * Math.min(a, 1.1), 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+  // route
+  const p = ROUTE_P(t);
+  if (t > TL.route0) {
+    const end = routeAt(p);
+    g.save(); g.strokeStyle = 'rgba(0,123,255,0.25)'; g.lineWidth = 6; g.setLineDash([2, 14]); g.lineCap = 'round';
+    g.beginPath(); ROUTE.pts.forEach((q, i) => { const [x, y] = mp(c, q[0], q[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    g.setLineDash([]); g.strokeStyle = BLUE; g.lineWidth = 8;
+    g.beginPath(); for (let i = 0; i < end.i; i++) { const [x, y] = mp(c, ROUTE.pts[i][0], ROUTE.pts[i][1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    const [ex, ey] = mp(c, end.pt[0], end.pt[1]); g.lineTo(ex, ey); g.stroke(); g.restore();
+    // ship marker
+    if (p < 0.999) {
+      shadowed(g, 18, 6, 0.3, () => { g.fillStyle = BLUE; g.beginPath(); g.arc(ex, ey, 34, 0, Math.PI * 2); g.fill(); });
+      g.drawImage(IMG.boatW, ex - 22, ey - 22, 44, 44);
+    }
+  }
+  // pins
+  const pin = (u, v, label, t0, color) => {
+    const s = spr(t, t0, 1.9, 0.6); if (s < 0.01) return;
+    const [x, y] = mp(c, u, v);
+    g.save(); g.translate(x, y); g.scale(Math.min(s, 1.15), Math.min(s, 1.15));
+    shadowed(g, 14, 6, 0.3, () => { g.fillStyle = color; g.beginPath(); g.arc(0, -46, 26, Math.PI * 0.82, Math.PI * 2.18); g.lineTo(0, 0); g.closePath(); g.fill(); });
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -46, 10, 0, Math.PI * 2); g.fill();
+    g.font = `700 34px ${AR}`; const tw = g.measureText(label).width + 44;
+    g.fillStyle = color; rr(g, -tw / 2, -136, tw, 60, 30); g.fill(); txt(g, label, 0, -104, 32, { w: 700, color: '#fff' });
+    g.restore();
+  };
+  pin(D[0], D[1], 'دبي', TL.dubai, NAVY);
+  pin(MAP.algiers[0], MAP.algiers[1], 'الجزائر', TL.route1, BLUE);
+  // status card at the bottom
+  const sp = clamp01(spr(t, TL.toMap + 0.15, 1.5, 0.86));
+  if (sp > 0.01) {
+    const y = lerp(H + 50, 1300, sp), x = 60, w = W - 120;
+    shadowed(g, 40, 16, 0.14, () => { g.fillStyle = '#fff'; rr(g, x, y, w, 220, 48); g.fill(); });
+    const arrived = t > TL.route1;
+    txt(g, arrived ? 'وصلت الجزائر' : 'في الطريق', x + w - 50, y + 70, 38, { w: 700, align: 'right', color: arrived ? OK : INK });
+    txt(g, 'دبي ← السويس ← الجزائر', x + w - 50, y + 124, 26, { w: 500, align: 'right', color: MUTE });
+    g.fillStyle = LINE; rr(g, x + 50, y + 168, w - 100, 12, 6); g.fill();
+    g.fillStyle = arrived ? OK : BLUE; rr(g, x + w - 50 - (w - 100) * Math.max(0.03, p), y + 168, (w - 100) * Math.max(0.03, p), 12, 6); g.fill();
+    g.drawImage(IMG.boat, x + 50, y + 44, 80, 80);
+  }
+}
+const kbDel = t => 1.0 + 0.08 * seg(t, TL.home2, TL.t2 + 0.6);
+async function sceneDelivered(g, t) {
+  // delivered photo grows out of the Algiers pin and fills the frame
+  const c = mapCam(t), [px, py] = mp(c, MAP.algiers[0], MAP.algiers[1] - 0.0);
+  const u = eio(seg(t, TL.home2, TL.home2 + 0.8)), R = lerp(0, 2300, u);
+  const kb = kbDel(t);
+  g.save(); g.beginPath(); g.arc(lerp(px, W / 2, u), lerp(py - 46, H / 2, u), R, 0, Math.PI * 2); g.clip();
+  cover(g, IMG.delivered, 0, 0, W, H, 0.5, 0.5, kb); g.restore();
+  const lp = clamp01(spr(t, TL.delivered, 1.7, 0.7)) * (1 - eio(seg(t, TL.t2 - 0.35, TL.t2)));
+  if (lp > 0.01) {
+    const cw = 470, ch = 110, cx = W / 2, cy = lerp(1600, 1470, lp);
+    g.save(); g.globalAlpha = Math.min(1, lp);
+    shadowed(g, 30, 10, 0.3, () => { g.fillStyle = '#fff'; rr(g, cx - cw / 2, cy - ch / 2, cw, ch, ch / 2); g.fill(); });
+    g.fillStyle = OK; g.beginPath(); g.arc(cx + cw / 2 - 62, cy, 32, 0, Math.PI * 2); g.fill(); check(g, cx + cw / 2 - 62, cy, 30, seg(t, TL.delivered + 0.1, TL.delivered + 0.4), '#fff', 5);
+    txt(g, 'تم التسليم', cx - 40, cy + 2, 40, { w: 700 });
+    g.restore();
+  }
+}
+
+// ---------- outro + end card ----------
+async function sceneOutro(g, t) {
+  drawBG(g);
+  // 1) delivered photo becomes a card; 2) presenter wipes in inside it; 3) card fills the frame
+  const sh = clamp01(spr(t, TL.t2, 1.5, 0.88)), full = clamp01(spr(t, TL.full2, 1.4, 0.9));
+  const end = clamp01(spr(t, TL.end, 1.4, 0.9));
+  const cw = 820, ch = cw * 16 / 9, card = { x: (W - cw) / 2, y: (H - ch) / 2, w: cw, h: ch };
+  const k = sh * (1 - full);
+  let rect = { x: lerp(0, card.x, k), y: lerp(0, card.y, k), w: lerp(W, card.w, k), h: lerp(H, card.h, k), r: 64 * k };
+  // end card: frame shrinks into the app icon
+  const ic = { w: 280, h: 280, x: W / 2 - 140, y: 640 };
+  if (end > 0.001) rect = { x: lerp(rect.x, ic.x, end), y: lerp(rect.y, ic.y, end), w: lerp(rect.w, ic.w, end), h: lerp(rect.h, ic.h, end), r: lerp(0, 72, Math.min(1, end * 1.5)) };
+  shadowed(g, 70 * Math.max(k, end), 28 * Math.max(k, end), 0.3, () => { g.fillStyle = '#ddd'; rr(g, rect.x, rect.y, rect.w, rect.h, rect.r); g.fill(); });
+  g.save(); rr(g, rect.x, rect.y, rect.w, rect.h, rect.r); g.clip();
+  cover(g, IMG.delivered, rect.x, rect.y, rect.w, rect.h, 0.5, 0.5, kbDel(t));
+  const wu = eio(seg(t, TL.wipe2, TL.wipe2 + 0.42));
+  if (wu > 0) {
+    const f = await frameOf('outro', Math.max(0, t - OUTRO_AT));
+    g.beginPath(); g.arc(rect.x + rect.w / 2, rect.y + rect.h * 0.42, wu * 1300, 0, Math.PI * 2); g.clip();
+    cover(g, f, rect.x, rect.y, rect.w, rect.h, 0.5, 0.4, 1 + 0.04 * seg(t, TL.full2, TL.end));
+  }
+  // blue fill while it becomes the icon
+  const bu = eio(seg(t, TL.end + 0.15, TL.end + 0.55));
+  if (bu > 0) { g.globalAlpha = bu; g.fillStyle = BLUE; g.fillRect(rect.x, rect.y, rect.w, rect.h); g.globalAlpha = 1; }
+  g.restore();
+  // app pill under the presenter ("نزّل أوتوشيب")
+  const ap = clamp01(spr(t, TL.app, 1.6, 0.8)) * (1 - clamp01(spr(t, TL.end - 0.15, 2, 1)));
+  if (ap > 0.01 && t < TL.end + 0.4) {
+    const pw = 760, ph = 150, cx = W / 2, cy = lerp(1960, 1500, ap), x = cx - pw / 2, y = cy - ph / 2;
+    const f = await frameOf('outro', Math.max(0, t - OUTRO_AT));
+    glass(g, { x, y, w: pw, h: ph, bezel: 30, strength: 24, tint: 0.62, frost: 14, shape: m => { rr(m, x, y, pw, ph, ph / 2); m.fill(); },
+      backdrop: b => cover(b, f, 0, 0, W, H, 0.5, 0.4, 1 + 0.04 * seg(t, TL.full2, TL.end)) });
+    g.fillStyle = BLUE; rr(g, x + pw - 128, y + 25, 100, 100, 28); g.fill(); g.drawImage(IMG.boatW, x + pw - 112, y + 41, 68, 68);
+    txt(g, 'حمّل تطبيق أوتوشيب', x + pw - 150, y + 56, 34, { w: 700, align: 'right' });
+    rise(g, clamp01(spr(t, TL.url, 1.7, 0.84)), [x + 20, y + 80, pw - 160, 60], () => txt(g, 'autoship.ae', x + pw - 150, y + 106, 30, { w: 600, font: LAT, dir: 'ltr', align: 'right', color: BLUE }));
+  }
+  if (t >= TL.end) drawEnd(g, t, rect);
+}
+function drawEnd(g, t, rect) {
+  const s = spr(t, TL.icon, 1.9, 0.6);
+  if (s > 0.01) { const iw = 180 * s; g.drawImage(IMG.boatW, rect.x + rect.w / 2 - iw / 2, rect.y + rect.h / 2 - iw / 2, iw, iw); }
+  // wordmark rises under the icon, then url and tagline
+  rise(g, clamp01(spr(t, TL.word, 1.6, 0.84)), [0, 960, W, 170], () => {
+    const tw = 520, th = tw * IMG.logoText.height / IMG.logoText.width;
+    g.drawImage(IMG.logoTextNavy, W / 2 - tw / 2, 990, tw, th);
+  });
+  rise(g, clamp01(spr(t, TL.site, 1.6, 0.84)), [0, 1140, W, 80], () => txt(g, 'autoship.ae', W / 2, 1182, 44, { w: 600, font: LAT, dir: 'ltr', color: BLUE }));
+  rise(g, clamp01(spr(t, TL.tag, 1.6, 0.84)), [0, 1240, W, 90], () => txt(g, 'اشحن عربيتك وانت مطمّن', W / 2, 1286, 48, { w: 700, color: NAVY }));
+}
+
+// ---------- captions: phrase by phrase, words appear in time ----------
+function drawCaption(g, t) {
+  for (const [a, b, s] of CAPS) {
+    if (t < a - 0.05 || t > b + 0.35) continue;
+    const words = s.split(' '), lens = words.map(w => w.length + 1), tot = lens.reduce((x, y) => x + y, 0);
+    const inP = clamp01(spr(t, a - 0.05, 2.4, 0.85)), outP = seg(t, b + 0.1, b + 0.35);
+    g.font = `700 50px ${AR}`; g.direction = 'rtl';
+    const full = g.measureText(s).width, pw = full + 76, ph = 96, cx = W / 2, cy = 1745 + (1 - inP) * 24;
+    g.save(); g.globalAlpha = inP * (1 - outP);
+    g.fillStyle = 'rgba(11,27,63,0.86)'; rr(g, cx - pw / 2, cy - ph / 2, pw, ph, 30); g.fill();
+    // words, right to left; each fades up when its share of the phrase time is reached
+    let acc = 0, x = cx + full / 2;
+    words.forEach((w, i) => {
+      const ws = g.measureText(w + (i < words.length - 1 ? ' ' : '')).width;
+      const wt = a + (b - a) * (acc / tot) * 0.92, p = clamp01(spr(t, wt - 0.06, 3, 0.9));
+      g.globalAlpha = inP * (1 - outP) * (0.28 + 0.72 * p);
+      txt(g, w, x, cy + 3, 50, { w: 700, color: '#fff', align: 'right' });
+      x -= ws; acc += lens[i];
+    });
+    g.restore();
+  }
+}
+
+// ---------- frame ----------
+window.seek = async t => {
+  t = Math.max(0, Math.min(DUR - 1e-6, t));
+  const g = ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  if (t < TL.logo - 0.4) await sceneIntro(g, t);
+  else if (t < TL.toMap + 0.05) {
+    const sc = await scenePhone(g, t);
+    // glass quote card refracts the real scene behind it (phone included)
+    if (t > TL.quote && t < TL.docsIn + 0.6) {
+      const snap = sized(GC.bd2 ||= tmpc(), W, H); snap.drawImage(cv, 0, 0);
+      drawQuoteCard(g, t, b => b.drawImage(GC.bd2, 0, 0));
+    }
+    drawDocsFly(g, t, sc);
+    if (t > TL.toMap - 0.1) drawMap(g, t);
+    drawSteps(g, t);
+  } else if (t < TL.t2) {
+    drawBG(g); drawMap(g, t); drawSteps(g, t);
+    if (t > TL.home2) await sceneDelivered(g, t);
+  } else await sceneOutro(g, t);
+  drawCaption(g, t);
+  if (GRAIN) { g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.07; g.drawImage(GRAIN, 0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  return true;
+};
+window.setup = async () => {
+  for (const w of [500, 600, 700]) await document.fonts.load(`${w} 100px Plex`);
+  await document.fonts.load(`600 100px Geist`); await document.fonts.load(`700 100px Geist`);
+  await Promise.all([['carPort', 'car-port.jpg'], ['suv', 'veh-suv.jpg'], ['contIn', 'container-in.jpg'], ['crane', 'crane-lift.jpg'], ['ship', 'ship-sea.jpg'],
+    ['arrive', 'port-arrive.jpg'], ['delivered', 'delivered.jpg'], ['docs', 'docs.jpg'], ['logoW', 'logo-white.png'], ['boat', 'boat.png']].map(([k, f]) => loadImg(k, 'assets/' + f)));
+  IMG.boatW = tinted(IMG.boat, '#fff');
+  // logo-white.png = boat icon + "AutoShip"; keep only the word part
+  const lt = document.createElement('canvas'), x0 = 228; lt.width = IMG.logoW.naturalWidth - x0; lt.height = IMG.logoW.naturalHeight;
+  lt.getContext('2d').drawImage(IMG.logoW, -x0, 0); IMG.logoText = lt;
+  const ltn = document.createElement('canvas'); ltn.width = lt.width; ltn.height = lt.height; const gn = ltn.getContext('2d');
+  gn.drawImage(lt, 0, 0); gn.globalCompositeOperation = 'source-in'; gn.fillStyle = NAVY; gn.fillRect(0, 0, lt.width, lt.height); IMG.logoTextNavy = ltn;
+  MAP = await (await fetch('assets/map-route.json')).json();
+  ROUTE = { pts: catmull(MAP.route, 16) };
+  // dots: drop the ones the sea route passes over; keep distance from Dubai for the reveal wave
+  const near = (u, v) => ROUTE.pts.some(q => Math.hypot((q[0] - u) * MAP.aspect, q[1] - v) < 0.022);
+  MAP.dotsD = MAP.dots.filter(([u, v]) => !near(u, v)).map(([u, v]) => [u, v, Math.hypot((u - MAP.dubai[0]) * MAP.aspect, v - MAP.dubai[1]) / 2.2 * 0.55]);
+  // static film grain
+  GRAIN = document.createElement('canvas'); GRAIN.width = 540; GRAIN.height = 960;
+  const gg = GRAIN.getContext('2d'), id = gg.createImageData(540, 960);
+  let s = 12345; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let i = 0; i < id.data.length; i += 4) { const v = rnd() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  gg.putImageData(id, 0, 0);
+  return { dur: DUR, dots: MAP.dotsD.length, route: ROUTE.pts.length };
+};
+window.ready = true;
+</script>
+</body>
+</html>
