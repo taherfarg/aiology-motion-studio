@@ -1,21 +1,25 @@
-"""Final mix: the presenter's own (Omni) voice for the intro/outro, natively in sync with her lips; the middle lines are
-her own voice too, from voice-only Omni takes (shots 12-15, prep_mid.py). Every voice part is
-levelled to the same loudness; effects ducked under the voice, -14 LUFS, muxed onto the silent render -> out/autoship-ugc.mp4"""
+"""Final mix: the whole voice-over is the presenter's own voice from two 15 s Omni takes (shot 21: lines 1-3, shot 22:
+lines 4-6), cut at the pauses and placed on the film clock (film.html RETIME / CAPS); line 1 and line 6 stay frame-locked
+to her lips. Effects ducked under the voice, -14 LUFS, muxed onto the silent render -> out/autoship-ugc.mp4"""
 import subprocess, re, os
-DUR = 32.5
+DUR = 28.65
 def lufs(f):
     m = subprocess.run(['ffmpeg', '-i', f, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True).stderr
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', m)[-1])
 os.makedirs('out/vo', exist_ok=True)
-for n in (1, 5):   # the presenter's voice from her clips: light denoise + gate the breaths/room between phrases
+for n in (21, 22):   # room hum is all below 110 Hz; light denoise + gate the gaps; one gain per take
+    f = f'out/vo/take-{n}.wav'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'shots/shot-{n}-C.mp4', '-vn', '-ac', '1', '-ar', '48000',
-                    '-af', 'afftdn=nr=10:nf=-50,agate=threshold=0.01:ratio=3:attack=5:release=120', f'out/vo/omni-{n}.wav'], check=True)
-SRC = {'i': 'out/vo/omni-1.wav', 2: 'vo/v3-line-2.wav', 3: 'vo/v3-line-3.wav', 4: 'vo/v3-line-4.wav', 5: 'vo/v3-line-5.wav', 'o': 'out/vo/omni-5.wav'}
-for k, f in SRC.items():   # same loudness for every voice part
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-af', f'volume={-20 - lufs(f):.2f}dB', '-ar', '48000', f'out/vo/lv-{k}.wav'], check=True)
-# (file, film start s, trim start s): the intro voice track starts at clip 0, film 0 = clip 0.55
-PLACE = [('out/vo/lv-i.wav', 0.0, 0.55), ('out/vo/lv-2.wav', 6.55, 0), ('out/vo/lv-3.wav', 10.5, 0), ('out/vo/lv-4.wav', 15.7, 0),
-         ('out/vo/lv-5.wav', 17.9, 0), ('out/vo/lv-o.wav', 24.2, 0)]
+                    '-af', 'highpass=f=120,afftdn=nr=10:nf=-50,agate=threshold=0.01:ratio=3:attack=5:release=150', f], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-af', f'volume={-20 - lufs(f):.2f}dB', f'out/vo/lv-{n}.wav'], check=True)
+# (take, clip from s, clip to s, film start s)
+SEGS = [(21, 0.2, 4.5, 0.0), (21, 4.6, 8.0, 4.67), (21, 9.4, 13.7, 8.12), (22, 0.3, 15.0, 12.43)]
+PLACE = []
+for k, (n, a, b, t0) in enumerate(SEGS):
+    f = f'out/vo/seg-{k}.wav'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(a), '-to', str(b), '-i', f'out/vo/lv-{n}.wav',
+                    '-af', f'afade=t=in:d=0.05,afade=t=out:st={b - a - 0.1:.2f}:d=0.1', f], check=True)
+    PLACE.append((f, t0, 0))
 inp, chains = ['-i', 'out/sfx.wav'], []
 for k, (f, t0, tr) in enumerate(PLACE, 1):
     inp += ['-i', f]

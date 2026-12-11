@@ -1,7 +1,11 @@
 """Sound design for the Autoship UGC film: Mixkit effects (downloaded, never synthesized; files shared with
 autoship-launch/sfx), each placed so its measured peak (or onset) lands on its event. -> out/sfx.wav at -14 LUFS."""
 import subprocess, numpy as np
-SR = 48000; DUR = 32.5
+SR = 48000; DUR = 28.65
+RETIME = [[0, 0], [0.49, 0.48], [3.53, 2.48], [4.25, 2.84], [5.57, 3.86], [7.0, 5.1], [7.98, 5.81], [8.13, 6.55], [9.79, 7.8], [10.5, 8.52], [11.55, 9.17], [11.76, 9.27], [12.9, 10.46], [13.18, 10.77], [15.05, 12.22], [15.7, 12.87], [17.1, 14.1], [17.9, 15.21], [20.32, 17.21], [20.72, 17.82], [21.48, 18.37], [21.75, 18.72], [23.04, 19.61], [25.58, 22.03], [26.45, 22.77], [26.95, 23.05], [28.95, 25.1], [32.5, 28.65]]
+def M(t):   # same retime as film.html: old beat times -> the shots 21/22 voice-over clock
+    import numpy as np
+    a, b = zip(*RETIME); return float(np.interp(t, a, b))
 # (time, mixkit id, gain dB, align, max length s) -- times = film.html TL
 EV = [
     (5.10, 2364, -12, 'peak', 0.4), (5.25, 2364, -14, 'peak', 0.4), (5.40, 2364, -15, 'peak', 0.4),   # ? bubbles
@@ -43,6 +47,7 @@ cache = {}
 mix = np.zeros((int(SR * (DUR + 1)), 2), np.float32)
 report = []
 for t, i, db, align, maxlen in EV:
+    t = M(t)
     if i not in cache: cache[i] = load(i)
     x = cache[i][:int(maxlen * SR)].copy()
     n = len(x); fade = min(int(0.08 * SR), n // 3)

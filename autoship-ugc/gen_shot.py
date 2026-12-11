@@ -8,7 +8,7 @@ AUDIO = sys.argv[4] if len(sys.argv) > 4 else None   # drive lip-sync from this 
 import os
 TASK = os.environ.get('TASK', 'image_to_video') or None
 TAG = '-' + pathlib.Path(AUDIO).stem if AUDIO else ''
-BASE = ("Vertical 9:16 handheld iPhone talking-head video, 8 seconds, same person, same outfit and same room as the "
+BASE = ("Vertical 9:16 handheld iPhone talking-head video, same person, same outfit and same room as the "
         "reference image, which is the first frame. The presenter speaks directly to the camera in natural Egyptian "
         "Arabic (Cairene dialect), warm and conversational, slight hand gestures, subtle natural head movement, "
         "realistic lip-sync. Soft daylight, tiny handheld sway, no cuts, no on-screen text, no subtitles, no music, "
@@ -23,6 +23,12 @@ LINES = {
  12: 'After half a second she says once, clearly and warmly, in the same voice: "مع أوتوشيب… كل حاجة بقت من موبايلك." then smiles silently.',
  13: 'After half a second she says once, clearly, naturally paced, in the same voice: "تختار عربيتك، والخدمة اللي تناسبك… وعرض السعر بيوصلك جاهز." then smiles silently.',
  14: 'After half a second she says once, lightly and confidently, in the same voice: "ترفع ورقك في ثواني…" then smiles silently and nods.',
+ # 15 s takes: the whole voice-over from two generations (one voice per take; the film uses picture only for lines 1 and 6)
+ 21: ('She leans in slightly with a curious tone and says: "عربيتك في دبي وعايز تشحنها لبلدك؟ ومش عارف تبدأ منين؟" '
+      'then a short pause, and continuing warmly in the same voice: "مع أوتوشيب… كل حاجة بقت من موبايلك." '
+      'then: "تختار عربيتك، والخدمة اللي تناسبك… وعرض السعر بيوصلك جاهز." Natural pace with small pauses between sentences.'),
+ 22: ('Warm and confident, she says: "ترفع ورقك في ثواني…" then a short pause, then: "وتتابع شحنتك خطوة بخطوة… من دبي، لحد باب بيتك." '
+      'then a short pause, and with a big warm smile to camera: "نزّل أوتوشيب… واشحن عربيتك وانت مطمّن." then holds the smile.'),
  15: 'After half a second she says once, warmly, naturally paced, in the same voice: "وتتابع شحنتك خطوة بخطوة… من دبي، لحد باب بيتك." then smiles silently.',
 }
 AUDIO_NOTE = ("Use the attached audio as the exact soundtrack of the video: the presenter speaks precisely these words with "
@@ -41,7 +47,7 @@ body = {"model": MODEL, "background": True,
                  + [{"type": "text", "text": (AUDIO_NOTE if AUDIO else '') + BASE + LINES[SHOT]}],
         "response_modalities": ["video"],
         **({"generation_config": {"video_config": {"task": TASK}}} if TASK else {}),
-        "response_format": {"type": "video", "aspect_ratio": "9:16", "duration": "8s",
+        "response_format": {"type": "video", "aspect_ratio": "9:16", "duration": os.environ.get("DUR", "8s"),
                             "resolution": "720p", "delivery": "inline"}}
 t = time.time(); r = call(API, body); iid = r.get('id'); print('id', iid, r.get('status'))
 while r.get('status') not in ('completed', 'failed', 'cancelled', 'incomplete'):
