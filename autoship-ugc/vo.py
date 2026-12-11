@@ -2,7 +2,7 @@
 import json, base64, subprocess, sys, urllib.request, urllib.error
 MODEL = sys.argv[1] if len(sys.argv) > 1 else 'gemini-3.8-flash-tts'
 VOICE = sys.argv[2] if len(sys.argv) > 2 else 'Sulafat'
-STYLE = ''
+STYLE = "[Egyptian Arabic, Cairene accent, warm and casual] "
 LINES = [
     'عربيتك في دبي وعايز تشحنها لبلدك؟ ومش عارف تبدأ منين؟',
     'مع أوتوشيب… كل حاجة بقت من موبايلك.',
