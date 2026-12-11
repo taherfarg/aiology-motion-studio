@@ -1,6 +1,6 @@
 # Autoship: launch film, scenario v1
 
-**The story in one line:** the customer opens Autoship, picks the vehicle and the service, sets the route and sees the price, books from the app, then follows the shipment until the car arrives.
+**The story in one line:** the customer opens Autoship, picks the vehicle and the service, sets the route and gets a quote, books from the app, then follows the shipment until the car arrives.
 
 **Style:** an Apple-keynote launch film. It is 2D and one continuous take. Every scene is made out of the one before it, with no crossfades, no blur, and no cuts.
 - **Canvas and type:** a warm off-white canvas with black UI. The wordmark is Archivo (wdth 125, weight 800). The UI text is Geist for Latin letters, plus an Arabic font for the Arabic copy.
@@ -47,8 +47,8 @@
 | 19 | 9.0 | Drag the knob. A dotted line draws along the route over the map. | drag | drag hum |
 | 20 | 9.5 | While it is held, the knob becomes a glass lens that magnifies the cities as it passes. | drag (held) | glass ring |
 | 21 | 10.0 | Release on the destination, for example **Lagos**. The pin springs into place. | release | pin drop |
-| 22 | 10.5 | The lens lifts off and becomes a glass orb. A price counter rises inside it. | — | lift |
-| 23 | 11.0 | The number counts up to the price, as a digit roll. | — | counter ticks |
+| 22 | 10.5 | The lens lifts off and becomes a glass orb. **"عرض السعر"** (Quote) rises inside it. | — | lift |
+| 23 | 11.0 | A check pops and **"جاهز"** (ready) rises next to it. No price is shown. | — | pop + confirm |
 | 24 | 11.5 | The orb expands into a phone lock screen: glass clock digits, the date, and a home bar. | — | expand whoosh |
 
 ### 3. Book: in the app (b25–b36, 12.0–18.0 s)
@@ -102,7 +102,7 @@ One black shape keeps morphing, and each label has its own mask.
 
 ## What the film says to the customer
 1. Autoship ships every type of vehicle (the bento).
-2. You choose the vehicle, then the service, then the route, and you get the price instantly (Choose).
+2. You choose the vehicle, then the service, then the route, and your quote is ready right away (Choose).
 3. You book and upload your documents from the app (Book).
 4. You follow the shipment step by step until it arrives (Ship).
 5. Your car is with you (Delivery).
@@ -116,4 +116,4 @@ One black shape keeps morphing, and each label has its own mask.
 | Sound effects | ⏳ To be downloaded from Mixkit once the stills are approved |
 | Arabic font | ✅ IBM Plex Sans Arabic. Latin text uses Geist, and the wordmark uses Archivo. |
 | Frame size | ✅ Vertical, 1080×1920, 60 fps |
-| **The price in the film (2,850 AED, Dubai to Lagos)** | ⚠️ Placeholder. Needs a real price, or the number gets removed. |
+| Price | ✅ No figure in the film: it shows "عرض السعر جاهز" (Your quote is ready) |

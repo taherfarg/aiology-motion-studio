@@ -498,8 +498,12 @@ function drawChooseUI(g, t, behind, early) {
     if (lift > 0.02 && t < T(25)) {
       g.save(); g.beginPath(); g.arc(cx, cy, R * 0.96, 0, Math.PI * 2); g.clip();
       const p = spr(t, T(22) + 0.2, 2.4, 0.72);
-      rise(g, p, [cx - 280, cy - 150, 560, 160], () => digits(g, t, cx, cy - 64));
-      rise(g, spr(t, T(22) + 0.3, 2.4, 0.72), [cx - 280, cy + 20, 560, 60], () => txt(g, 'درهم · سعر تقديري', cx, cy + 50, 34, { color: '#fff', w: 600 }));
+      // quote ready (no price): b22 title rises, b23 the check pops and "ready" rises
+      rise(g, p, [cx - 280, cy - 150, 560, 120], () => txt(g, 'عرض السعر', cx, cy - 88, 84, { color: '#fff', w: 700 }));
+      const ck = clamp01(spr(t, T(23), 2.8, 0.55));
+      if (ck > 0.01) { g.save(); g.translate(cx + 92, cy + 22); g.scale(ck, ck); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 34, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = INK; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-14, 0); g.lineTo(-4, 11); g.lineTo(15, -12); g.stroke(); g.restore(); }
+      rise(g, spr(t, T(23) + 0.06, 2.4, 0.72), [cx - 280, cy - 20, 330, 84], () => txt(g, 'جاهز', cx + 30, cy + 22, 64, { color: '#fff', w: 700, align: 'right' }));
       rise(g, spr(t, T(22) + 0.38, 2.4, 0.72), [cx - 280, cy + 84, 560, 60], () => txt(g, 'دبي ← لاغوس · حاوية مشتركة', cx, cy + 114, 30, { color: '#fff', w: 500 }));
       // next photo opens as a circle
       if (open > 0) { const r = Math.max(0, open) * R * 0.97; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip(); cover(g, IMG.cont, 0, 0, W, H, 0.5); }
@@ -509,21 +513,6 @@ function drawChooseUI(g, t, behind, early) {
   }
   cursorFor(g, t, CUR.s2, 1);
 }
-// rolling digits: 0,000 -> 2,850
-function digits(g, t, cx, cy) {
-  const target = '2,850', u = eo(seg(t, T(23), T(23) + 0.5));
-  g.font = `700 150px ${LAT}`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.direction = 'ltr';
-  const cw = 92, ws = [...target].map(c => c === ',' ? 40 : cw), total = ws.reduce((a, b) => a + b, 0);
-  let x = cx - total / 2, di = 0;
-  [...target].forEach((c, i) => {
-    if (c === ',') { g.fillText(',', x + 20, cy); x += 40; return; }
-    const d = +c, uu = clamp01(u * 1.4 - di * 0.12), v = (d + 10 * (3 - di % 2)) * eo(uu); di++;
-    g.save(); g.beginPath(); g.rect(x - 4, cy - 90, cw + 8, 180); g.clip();
-    for (let k = Math.floor(v) - 1; k <= Math.floor(v) + 1; k++) g.fillText(String(((k % 10) + 10) % 10), x + cw / 2, cy + (v - k) * 170);
-    g.restore(); x += cw;
-  });
-}
-
 // ---------- lock screen / phone ----------
 const DAYS = 'الخميس، ١١ ديسمبر';
 function drawLock(g, t, sc, inOrb) {
@@ -559,7 +548,7 @@ function drawLock(g, t, sc, inOrb) {
       const p = spr(t, T(26) + 0.15, 2.4, 0.72), xr = cx + cw / 2 - 30;
       g.save(); g.beginPath(); rr(g, cx - cw / 2, ccy - chh / 2, cw, chh, 44); g.clip();
       rise(g, p, [cx - cw / 2, ccy - 60, cw, 60], () => { txt(g, 'عرض السعر جاهز', xr - 90, ccy - 28, 32, { color: '#fff', w: 700, align: 'right' }); });
-      rise(g, spr(t, T(26) + 0.22, 2.4, 0.72), [cx - cw / 2, ccy, cw, 56], () => txt(g, '2,850 درهم · دبي ← لاغوس', xr - 90, ccy + 26, 26, { color: '#fff', w: 500, align: 'right' }));
+      rise(g, spr(t, T(26) + 0.22, 2.4, 0.72), [cx - cw / 2, ccy, cw, 56], () => txt(g, 'دبي ← لاغوس · حاوية مشتركة', xr - 90, ccy + 26, 26, { color: '#fff', w: 500, align: 'right' }));
       const ip = clamp01(spr(t, T(26) + 0.1, 2.8, 0.6));
       g.save(); g.translate(xr - 34, ccy); g.scale(ip, ip); pill(g, 0, 0, 68, 68, 18); txt(g, 'A', 0, 2, 38, { color: '#fff', font: "'Archivo'", w: 800, dir: 'ltr' }); g.restore();
       g.restore();
@@ -574,7 +563,7 @@ function phoneRect(t) {
   const w = lerp(W, pw, p), h = lerp(H, ph, p), s = lerp(1, ph / H, p);
   return { x: W / 2 - w / 2, y: cy - h / 2, w, h, s, r: lerp(0, 78, p), bez: 22 * clamp01(spr(t, T(25) + 0.08, 2.2, 0.8)), cx: W / 2, cy };
 }
-const APPROWS = [['المركبة', 'سيدان'], ['الخدمة', 'حاوية مشتركة'], ['المسار', 'دبي ← لاغوس'], ['السعر', '2,850 درهم']];
+const APPROWS = [['المركبة', 'سيدان'], ['الخدمة', 'حاوية مشتركة'], ['المسار', 'دبي ← لاغوس'], ['عرض السعر', 'جاهز ✓']];
 function drawApp(g, t, sc, ox) {
   // the app page, pushed in from the left by ox (0 = in place)
   const x0 = sc.x + ox, y0 = sc.y, w = sc.w;
