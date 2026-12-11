@@ -8,8 +8,8 @@ lons = np.arange(L0, L1 + 1e-6, STEP); lats = np.arange(B1, B0 - 1e-6, -STEP)
 LO, LA = np.meshgrid(lons, lats); land = globe.is_land(LA, LO)
 dots = [[round((lo - L0) / (L1 - L0), 5), round((B1 - la) / (B1 - B0), 5)] for lo, la, m in zip(LO.ravel(), LA.ravel(), land.ravel()) if m]
 proj = lambda lon, lat: [round((lon - L0) / (L1 - L0), 5), round((B1 - lat) / (B1 - B0), 5)]
-cities = {'دبي': proj(55.27, 25.20), 'لاغوس': proj(3.38, 6.52), 'القاهرة': proj(31.24, 30.04),
-          'جدة': proj(39.17, 21.54), 'نيروبي': proj(36.82, -1.29), 'كراتشي': proj(67.0, 24.86)}
+cities = {'دبي': proj(55.27, 25.20), 'الجزائر': proj(3.06, 36.75), 'القاهرة': proj(31.24, 30.04),
+          'جدة': proj(39.17, 21.54), 'السويس': proj(32.55, 29.97)}
 json.dump({'bounds': [L0, L1, B0, B1], 'aspect': (L1 - L0) / (B1 - B0), 'dots': dots, 'cities': cities},
           open('assets/map-dots.json', 'w'), ensure_ascii=False)
 W = 1500; H = round(W / ((L1 - L0) / (B1 - B0)))

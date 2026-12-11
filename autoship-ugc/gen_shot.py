@@ -4,6 +4,10 @@ import sys, json, base64, urllib.request, pathlib, time
 HERE = pathlib.Path(__file__).parent
 SHOT = int(sys.argv[1]); MODEL = sys.argv[2] if len(sys.argv) > 2 else 'gemini-omni-1.2-flash'
 CHAR = sys.argv[3] if len(sys.argv) > 3 else 'C'
+AUDIO = sys.argv[4] if len(sys.argv) > 4 else None   # drive lip-sync from this wav
+import os
+TASK = os.environ.get('TASK', 'image_to_video') or None
+TAG = '-' + pathlib.Path(AUDIO).stem if AUDIO else ''
 BASE = ("Vertical 9:16 handheld iPhone talking-head video, 8 seconds, same person, same outfit and same room as the "
         "reference image, which is the first frame. The presenter speaks directly to the camera in natural Egyptian "
         "Arabic (Cairene dialect), warm and conversational, slight hand gestures, subtle natural head movement, "
@@ -16,6 +20,9 @@ LINES = {
  4: 'With a confident nod she says: "ترفع ورقك من الموبايل، وتتابع شحنتك خطوة بخطوة لحد ما تستلمها."',
  5: 'With a big warm smile to camera she says: "نزّل أوتوشيب… واشحن عربيتك وانت مطمّن." then holds the smile.',
 }
+AUDIO_NOTE = ("Use the attached audio as the exact soundtrack of the video: the presenter speaks precisely these words with "
+  "frame-accurate lip-sync to that audio, same timing, starting when the speech starts and closing her mouth during the silences. "
+  "Do not add any other voice, music or sound. ")
 API = "https://generativelanguage.googleapis.com/v1beta/interactions"
 H = {"Content-Type": "application/json", "x-goog-api-key": "proxy-injected"}
 def call(url, body=None):
@@ -24,10 +31,11 @@ def call(url, body=None):
     except urllib.error.HTTPError as e: print('HTTP', e.code, e.read().decode()[:2000]); sys.exit(1)
 img = (HERE / 'characters' / f'char-{CHAR}.jpg').read_bytes()
 body = {"model": MODEL, "background": True,
-        "input": [{"type": "image", "mime_type": "image/jpeg", "data": base64.b64encode(img).decode()},
-                  {"type": "text", "text": BASE + LINES[SHOT]}],
+        "input": [{"type": "image", "mime_type": "image/jpeg", "data": base64.b64encode(img).decode()}]
+                 + ([{"type": "audio", "mime_type": "audio/mpeg" if AUDIO.endswith(".mp3") else "audio/wav", "data": base64.b64encode(pathlib.Path(AUDIO).read_bytes()).decode()}] if AUDIO else [])
+                 + [{"type": "text", "text": (AUDIO_NOTE if AUDIO else '') + BASE + LINES[SHOT]}],
         "response_modalities": ["video"],
-        "generation_config": {"video_config": {"task": "image_to_video"}},
+        **({"generation_config": {"video_config": {"task": TASK}}} if TASK else {}),
         "response_format": {"type": "video", "aspect_ratio": "9:16", "duration": "8s",
                             "resolution": "720p", "delivery": "inline"}}
 t = time.time(); r = call(API, body); iid = r.get('id'); print('id', iid, r.get('status'))
@@ -38,7 +46,7 @@ def walk(o):
     global n
     if isinstance(o, dict):
         if o.get('type') == 'video' and (o.get('data') or o.get('uri')):
-            f = out / f'shot-{SHOT}-{CHAR}.mp4'
+            f = out / f'shot-{SHOT}-{CHAR}{TAG}.mp4'
             if o.get('data'):
                 f.write_bytes(base64.b64decode(o['data'])); o['data'] = '<b64 %d>' % len(o['data'])
             else:
@@ -50,6 +58,6 @@ def walk(o):
     elif isinstance(o, list):
         for v in o: walk(v)
 walk(r)
-(out / f'shot-{SHOT}-{CHAR}.json').write_text(json.dumps(r, ensure_ascii=False, indent=1))
+(out / f'shot-{SHOT}-{CHAR}{TAG}.json').write_text(json.dumps(r, ensure_ascii=False, indent=1))
 print('usage', json.dumps(r.get('usage'), indent=1))
 if not n: print(json.dumps(r, ensure_ascii=False)[:3000])
