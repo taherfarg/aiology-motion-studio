@@ -86,6 +86,7 @@ function pill(g, cx, cy, w, h, r, color = INK) { g.fillStyle = color; rr(g, cx -
 // then the extension of the previous edge back to V_i.
 function iris(g, cx, cy, R, a, colors = ['#141414', '#2b2b2b']) {
   if (a >= R * 0.999) return;
+  a = Math.max(a, 0.6);
   const rot = (1 - a / R) * 55 * Math.PI / 180, V = [];
   for (let i = 0; i < 6; i++) { const th = rot + i * Math.PI / 3; V.push([cx + a * Math.cos(th), cy + a * Math.sin(th)]); }
   const hit = (P, Q) => {                       // ray P->Q beyond Q to circle
@@ -773,12 +774,13 @@ function drawShipIcon(g) {
 }
 
 // ---------- section 5: delivery and back to the start (b45-b54) ----------
-let VIDEO = null;
+// footage: the delivery clip as numbered JPEG frames (30 fps), decoded on demand, so each frame is exact
+const FOOT = { n: 0, fps: 30, cache: new Map() };
 async function frameOfFootage(t) {
-  if (!VIDEO) return IMG.pickup;
-  const target = Math.min(VIDEO.duration - 0.05, Math.max(0, t - T(47) + 0.3));
-  if (Math.abs(VIDEO.currentTime - target) > 1e-3) { await new Promise(r => { VIDEO.onseeked = r; VIDEO.currentTime = target; }); }
-  return VIDEO;
+  if (!FOOT.n) return IMG.pickup;
+  const k = Math.min(FOOT.n, Math.max(1, 1 + Math.floor((t - T(47) + 0.3) * FOOT.fps)));
+  if (!FOOT.cache.has(k)) { const i = new Image(); i.src = `assets/delivery/${String(k).padStart(3, '0')}.jpg`; await i.decode(); FOOT.cache.set(k, i); }
+  return FOOT.cache.get(k);
 }
 async function drawDelivery(g, t) {
   g.fillStyle = BG; g.fillRect(0, 0, W, H);
@@ -832,12 +834,9 @@ window.setup = async () => {
   await document.fonts.load(`600 100px Plex`); await document.fonts.load(`500 100px Plex`); await document.fonts.load(`600 100px Geist`); await document.fonts.load(`500 100px Geist`);
   await Promise.all([['car', 'hero-car.jpg'], ['cont', 'about-media.jpg'], ['docs', 'calc-photo.jpg'], ['pickup', 'story.jpg'], ['appv', 'app-visual.jpg'],
     ['team0', 'team-0.jpg'], ['team1', 'team-1.jpg'], ['team2', 'team-2.jpg'], ['phone1', 'phone-1.png']].map(([k, f]) => loadImg(k, 'assets/' + f)));
-  try {
-    const r = await fetch('assets/delivery-intra.mp4');
-    if (r.ok) { VIDEO = document.createElement('video'); VIDEO.muted = true; VIDEO.src = URL.createObjectURL(await r.blob()); await new Promise(res => { VIDEO.onloadeddata = res; }); }
-  } catch (e) { VIDEO = null; }
+  for (let k = 1; ; k++) { const r = await fetch(`assets/delivery/${String(k).padStart(3, '0')}.jpg`, { method: 'HEAD' }); if (!r.ok) break; FOOT.n = k; }
   await setupWordmark();
-  return { video: !!VIDEO, dur: DUR };
+  return { footageFrames: FOOT.n, dur: DUR };
 };
 window.ready = true;
 </script>
