@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "cinetic": {
+      "source": {
+        "source": "github",
+        "repo": "Leonxlnx/cinetic"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "cinetic@cinetic": true
+  }
+}
