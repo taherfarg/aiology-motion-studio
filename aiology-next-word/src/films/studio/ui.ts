@@ -1,11 +1,13 @@
 // The studio on the laptop's screen, drawn with Canvas 2D. The stage is a hole in it: the poster is laid under by the shader.
 import { cl, mix, outE, rnd, seg, smooth, spring } from '../lie/engine';
 import { held } from '../collage/draw';
+import { SAFE } from '../collage/posters';
 import { CODE } from './code';
 import { ACTS, END_OF, POST, Role, ROLES } from './score';
 import { at, AT, B, T } from './time';
 export const UW = 3200, UH = 2000, ST = { x: 36, y: 116, w: 1040, h: 1848 };
-export const st = (x: number, y: number): [number, number] => [ST.x + ((x + 540) / 1080) * ST.w, ST.y + ((y + 960) / 1920) * ST.h];
+/** from a poster's own coordinates (before it is set into the safe area) to the screen */
+export const st = (x: number, y: number): [number, number] => [ST.x + ((x * SAFE.k + SAFE.x + 540) / 1080) * ST.w, ST.y + ((y * SAFE.k + SAFE.y + 960) / 1920) * ST.h];
 const Q = { bg: '#141110', panel: '#1F1B18', deep: '#181412', line: '#383029', text: '#E4DACA', dim: '#95897A', red: '#E8341F', paper: '#EFE4CB' };
 type C = CanvasRenderingContext2D;
 type Box = { x: number; y: number; w: number; h: number };
@@ -87,7 +89,7 @@ export const paint = (c: C, f: number, lens: (f: number) => number) => {
     c.strokeStyle = '#F4EBD8'; c.lineWidth = 5; c.beginPath(); for (let k = 0; k <= f; k += 3) { const y = TL.y + 4 * TL.row + 66 - 54 * lens(k); if (k) c.lineTo(tx(k), y); else c.moveTo(tx(k), y); } c.stroke(); });
   c.globalAlpha = 0.45; c.fillStyle = Q.deep; c.fillRect(head, TL.y + 5 * TL.row, TL.x + TL.w - head, TL.row - 12); c.globalAlpha = 1; c.fillStyle = '#FFF'; c.fillRect(head - 2, TL.y - 8, 5, TL.row * 6); c.beginPath(); c.moveTo(head - 16, TL.y - 26); c.lineTo(head + 16, TL.y - 26); c.lineTo(head, TL.y - 2); c.fill(); say(c, tc(f), PT.x + 28, PT.y + 56, 38, '#FFF', 700, 'left', 'MonoV');
   // stage furniture and the piece being carried from the library
-  rr(c, ST.x - 3, ST.y - 3, ST.w + 6, ST.h + 6, 4); c.strokeStyle = '#4A4038'; c.lineWidth = 6; c.stroke(); const d = u + 7, cp = where('cut', f); if (d >= 0 && u < 8 && i < 11) { const s = mix(118, P.o[2] * 0.96, outE(seg(d, 2, 14))), im = held.get(P.pic); if (im) { const w = (s * im.width) / im.height; c.save(); c.globalAlpha = 0.9 * (1 - seg(u, 4, 8)); c.translate(cp.x, cp.y); c.rotate(0.12 * Math.sin(d / 3)); c.drawImage(im, -w / 2, -s / 2, w, s); c.setLineDash([18, 12]); c.strokeStyle = '#FFF'; c.lineWidth = 5; c.strokeRect(-w / 2, -s / 2, w, s); c.restore(); } }
+  rr(c, ST.x - 3, ST.y - 3, ST.w + 6, ST.h + 6, 4); c.strokeStyle = '#4A4038'; c.lineWidth = 6; c.stroke(); const d = u + 7, cp = where('cut', f); if (d >= 0 && u < 8 && i < 11) { const s = mix(118, P.o[2] * 0.96 * SAFE.k, outE(seg(d, 2, 14))), im = held.get(P.pic); if (im) { const w = (s * im.width) / im.height; c.save(); c.globalAlpha = 0.9 * (1 - seg(u, 4, 8)); c.translate(cp.x, cp.y); c.rotate(0.12 * Math.sin(d / 3)); c.drawImage(im, -w / 2, -s / 2, w, s); c.setLineDash([18, 12]); c.strokeStyle = '#FFF'; c.lineWidth = 5; c.strokeRect(-w / 2, -s / 2, w, s); c.restore(); } }
   if (u >= 3 && u < 16 && i < 11) { const a = st(P.b[0], P.b[1]), q = where('text', f); c.strokeStyle = ROLES.text.col; c.lineWidth = 5; c.setLineDash([16, 10]); c.strokeRect(Math.min(a[0], q.x), Math.min(a[1], q.y), Math.abs(a[0] - q.x), Math.abs(a[1] - q.y)); c.setLineDash([]); }
   (['lens', 'ink', 'eye', 'move', 'cut', 'text'] as Role[]).forEach((r) => cursor(c, r, f));
 };
