@@ -21,7 +21,7 @@ A person asks an AI whether to quit their job. The question travels to the machi
 ## How it is made
 All geometry, light and motion is code (three.js, own shaders in `gl.ts`). No generated images, no footage, no stock models.
 Every frame averages 16 to 32 instants, each with its own time, lens point and light direction: that one loop gives motion blur, depth of field, soft shadows and ambient occlusion. Arabic is shaped by the browser, then traced and extruded (`words.ts`).
-Render: `node scripts/render-signal.mjs 4` (restartable segments in `out/signal/`, then `out/signal.mp4`).
+Render: `node scripts/render-film.mjs signal 4` (restartable segments in `out/signal/`, then `out/signal.mp4`).
 Coastlines: Natural Earth (public domain) through `world-atlas` (ISC). City lights sit at real city positions; their size is illustrative.
 
 ## Accuracy

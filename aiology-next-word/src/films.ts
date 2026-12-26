@@ -4,6 +4,7 @@ import { Film, duration } from './films/main/Film';
 import { Film as Diffusion, duration as diffusionDuration } from './films/diffusion/Film';
 import { Film as Journey, duration as journeyDuration } from './films/journey/Film';
 import { Film as Signal, duration as signalDuration } from './films/signal/Film';
+import { Film as Lie, duration as lieDuration } from './films/lie/Film';
 import { ReelType, reelTypeDuration } from './films/library/ReelType';
 import { ReelTurns, reelTurnsDuration } from './films/library/ReelTurns';
 import { ReelFx, reelFxDuration } from './films/library/ReelFx';
@@ -20,6 +21,7 @@ export const FILMS: Record<string, { component: React.FC; duration: number; fps:
   diffusion: { component: Diffusion, duration: diffusionDuration, fps: 30, width: 1080, height: 1920 },
   journey: { component: Journey, duration: journeyDuration, fps: 30, width: 1080, height: 1920 },
   signal: { component: Signal, duration: signalDuration, fps: 30, width: 1080, height: 1920 },
+  lie: { component: Lie, duration: lieDuration, fps: 30, width: 1080, height: 1920 },
   // the motion library's reels: every piece of a category, named, in catalogue order (frames.mjs library --strip <Name>)
   'library-type': { component: ReelType, duration: reelTypeDuration, fps: 30 },
   'library-turns': { component: ReelTurns, duration: reelTurnsDuration, fps: 30 },
