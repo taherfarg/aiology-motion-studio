@@ -24,6 +24,7 @@
     "@remotion/paths": "4.0.545",
     "@remotion/shapes": "4.0.545",
     "@remotion/three": "4.0.545",
+    "d3-contour": "^4.0.2",
     "d3-geo": "^3.1.2",
     "lucide-react": "1.77.0",
     "react": "19.3.1",
@@ -35,6 +36,7 @@
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
+    "@types/d3-contour": "^3.0.6",
     "@types/d3-geo": "^3.1.1",
     "@types/react": "19.3.0",
     "@types/three": "0.186.0",
