@@ -29,7 +29,7 @@ const load = Promise.all(
     }),
   ),
 ).then(() => { ready = true; });
-const useCairo = () => {
+export const useCairo = () => {
   const [ok, set] = useState(ready);
   const [h] = useState(() => delayRender('Cairo'));
   useEffect(() => { load.then(() => { set(true); continueRender(h); }); }, [h]);
@@ -38,7 +38,7 @@ const useCairo = () => {
 
 type Mark = { word: string; color: string };
 /** A title: whole Arabic words rise behind a mask one after another; it leaves upward behind the same mask. */
-const Title: React.FC<{ text: string; from: number; to: number; mark?: Mark; size?: number; top?: number; gap?: number }> = ({ text, from, to, mark, size = 80, top = 270, gap = 3.2 }) => {
+export const Title: React.FC<{ text: string; from: number; to: number; mark?: Mark; size?: number; top?: number; gap?: number }> = ({ text, from, to, mark, size = 80, top = 270, gap = 3.2 }) => {
   const f = useCurrentFrame();
   if (f < from || f >= to) return null;
   const lines = text.split('\n');

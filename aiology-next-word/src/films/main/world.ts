@@ -5,8 +5,8 @@ import { approach, at, clamp, ease, follow, glRoundedBox, mix, settle, softStudi
 import { CITIES, CITY_P, COLD, DRINKS, HOT, STEPS, T } from './timeline';
 
 export const C = { coral: '#FF6B4A', yellow: '#F5BB42', mint: '#47B78A', lavender: '#A78BCE', orange: '#F4A261', ink: '#252525', white: '#FFFFFF' };
-const H = 1.02; // a block's height
-const D = 0.66; // its depth
+export const H = 1.02; // a block's height
+export const D = 0.66; // its depth
 const GAP = 0.14;
 const PX = 200; // texture px a world unit
 const FONT = 0.56; // type size on a block, world units
@@ -18,7 +18,7 @@ const measure = (t: string, size: number) => {
   ctx.font = `700 ${size * PX}px Cairo`;
   return ctx.measureText(t).width / PX;
 };
-type Tex = { tex: THREE.CanvasTexture; w: number; h: number };
+export type Tex = { tex: THREE.CanvasTexture; w: number; h: number };
 const texCache = new Map<string, Tex>();
 const finish = (c: HTMLCanvasElement) => {
   const tex = new THREE.CanvasTexture(c);
@@ -26,7 +26,7 @@ const finish = (c: HTMLCanvasElement) => {
   tex.anisotropy = 8;
   return tex;
 };
-const label = (t: string, size = FONT, color = C.ink): Tex => {
+export const label = (t: string, size = FONT, color = C.ink): Tex => {
   const k = `${t}|${size}|${color}`;
   const hit = texCache.get(k);
   if (hit) return hit;
@@ -81,9 +81,9 @@ const drop = (f: number, start: number, land: number, from: number) => {
   const t = clamp((f - start) / (land - start));
   return from * (1 - t * t);
 };
-const squash = (f: number, land: number, amt = 0.1) => (f < land ? 0 : amt * Math.exp(-(f - land) / 4.2) * Math.cos((f - land) * 0.72));
+export const squash = (f: number, land: number, amt = 0.1) => (f < land ? 0 : amt * Math.exp(-(f - land) / 4.2) * Math.cos((f - land) * 0.72));
 /** A press: down and back, used as the model reads a word. */
-const press = (f: number, start: number, dur = 13) => {
+export const press = (f: number, start: number, dur = 13) => {
   const t = (f - start) / dur;
   return t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t) ** 2;
 };
@@ -91,9 +91,9 @@ const press = (f: number, start: number, dur = 13) => {
 type Pose = { x: number; y: number; z: number; rx?: number; ry?: number; rz?: number; s?: number; sy?: number; color: string; to?: string; mixTo?: number; text?: string; press?: number };
 type Actor = { id: string; w: number; pose: (f: number) => Pose | null; group: THREE.Group; body: THREE.Mesh; mat: THREE.MeshPhysicalMaterial; face: THREE.Mesh; fmat: THREE.MeshBasicMaterial; blob: (x: number, z: number, sx: number, sz: number, o: number) => void };
 
-const widthOf = (t: string) => Math.max(1.02, measure(t, FONT) + 0.52);
+export const widthOf = (t: string) => Math.max(1.02, measure(t, FONT) + 0.52);
 /** Right-to-left row: centre x of each word. */
-const row = (ws: number[], cx = 0) => {
+export const row = (ws: number[], cx = 0) => {
   const total = ws.reduce((a, b) => a + b, 0) + GAP * (ws.length - 1);
   let x = cx + total / 2;
   return ws.map((w) => {
