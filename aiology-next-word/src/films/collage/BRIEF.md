@@ -21,6 +21,8 @@ Vertical AIOLOGY film. 1080 × 1920, 30 fps, 1080 frames (36 s), silent. Egyptia
 | 915–990 | Megaphone | لحد بيقول الـ AI وحش: ابعتها. |
 | 990–1080 | Every cut-out around the mark | AIOLOGY / الذكاء الاصطناعي ببساطة |
 
+**Safe area.** Every word to be read sits inside 60–960 × 108–1600 px, clear of what TikTok, Reels and Shorts lay over a video (`SAFE` in `posters.ts`). The foot of the page under it is only decoration.
+
 ## Accuracy
 
 - «غالبًا» is deliberate: a clear request helps a lot, but models also make mistakes on good questions.
