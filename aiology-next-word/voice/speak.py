@@ -9,7 +9,7 @@ Writes out/voice/<name>/01.wav.. (one a line, kept so only changed lines are spo
 --mix only lays down wavs that are already there. --redo 3,7 speaks those lines again, for another take.
 Your recording and the takes stay on this computer: out/ and *.wav here are never committed.
 """
-import argparse, hashlib, json, subprocess, sys
+import argparse, hashlib, json, re, subprocess, sys
 from pathlib import Path
 import numpy as np, soundfile as sf
 
@@ -46,11 +46,9 @@ def mix(film, lines, wavs, out, end):
         f = min(len(w) // 2, int(RATE * 0.008)); w[:f] *= np.linspace(0, 1, f); w[-f:] *= np.linspace(1, 0, f)
         a = int(line["at"] * RATE); w = w[: len(track) - a]; track[a: a + len(w)] += w
     peak = np.abs(track).max() or 1.0; sf.write(tmp, track * (0.9 / peak if peak > 0.9 else 1), RATE, subtype="FLOAT")
-    chain = "highpass=f=75,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120"; aim = "loudnorm=I=-14:TP=-1.5:LRA=7"
-    log = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(tmp), "-af", f"{chain},{aim}:print_format=json", "-f", "null", "-"], stderr=subprocess.PIPE, check=True).stderr.decode("utf8", "ignore")
-    m = json.loads(log[log.rindex("{"): log.rindex("}") + 1])
-    second = f"{chain},{aim}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-i", str(tmp), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", f"{second},aresample={RATE}", "-ac", "2", "-c:a", "aac", "-b:a", "192k", "-t", str(end), "-movflags", "+faststart", str(out)], check=True); tmp.unlink()
+    chain = "highpass=f=75,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120"; level = lambda af: float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(tmp), "-af", f"{af},ebur128", "-f", "null", "-"], stderr=subprocess.PIPE, check=True).stderr.decode("utf8", "ignore"))[-1])
+    af = f"{chain},volume={-14 - level(chain):.2f}dB,alimiter=limit=0.8:level=0:attack=3:release=60"; af += f",volume={max(0.0, min(3.0, -14 - level(af))):.2f}dB,alimiter=limit=0.8:level=0"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-i", str(tmp), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", f"{af},aresample={RATE},pan=stereo|c0=c0|c1=c0", "-c:a", "aac", "-b:a", "192k", "-t", str(end), "-movflags", "+faststart", str(out)], check=True); tmp.unlink()
 
 def main():
     for s in (sys.stdout, sys.stderr): s.reconfigure(encoding="utf-8", errors="replace")
@@ -74,6 +72,7 @@ def main():
             from voicetut_tts import DEFAULT_REPO, VoiceTutTTS
             cuda = torch.cuda.is_available() if a.device is None else a.device.startswith("cuda")
             tts = VoiceTutTTS.from_pretrained(a.model or DEFAULT_REPO, device=a.device, dtype="float16" if cuda else "float32")
+            tts.add_lexicon(job.get("lexicon", {}))
             for i in todo:
                 n, room = speak(tts, lines[i], voice, wavs[i], a.steps); had[wavs[i].name] = keys[i]; seen.write_text(json.dumps(had), "utf-8"); print(f"{i + 1:2d}/{len(lines)}  {n:.2f}s of {room:.2f}s  {lines[i]['say']}", flush=True)
     gone = [w.name for w in wavs if not w.exists()]
