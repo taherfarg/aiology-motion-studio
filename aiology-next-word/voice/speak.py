@@ -27,12 +27,12 @@ def trim(w, sr):
 
 def speak(tts, line, voice, path, steps):
     """One line. Spoken naturally first; if that overruns its place in the film, asked again at the length it has."""
-    room = line["until"] - line["at"]; sr = tts.sampling_rate
-    w = trim(tts.synthesize(line["say"], num_step=steps, **voice), sr); n = len(w) / sr
+    room = line["until"] - line["at"]; sr = tts.sampling_rate; pace = line.get("pace", 1.0)
+    w = trim(tts.synthesize(line["say"], num_step=steps, speed=pace, **voice), sr); n = len(w) / sr
     if n > room:
         rate = n / room
         if rate > FASTEST: print(f"  ! «{line['say']}» needs {n:.1f}s and has {room:.1f}s: shorten it for a natural read", flush=True)
-        w = trim(tts.synthesize(line["say"], num_step=steps, speed=min(rate * 1.03, FASTEST * 1.1), **voice), sr); n = len(w) / sr
+        w = trim(tts.synthesize(line["say"], num_step=steps, speed=pace * min(rate * 1.03, FASTEST * 1.1), **voice), sr); n = len(w) / sr
     sf.write(path, w, sr); return n, room
 
 def mix(film, lines, wavs, out, end):
@@ -65,7 +65,7 @@ def main():
         voice = {"speaker": a.speaker} if a.speaker else {"ref_audio": str(Path(a.ref).resolve()), "ref_text": text}
         who = a.speaker or hashlib.sha1(Path(a.ref).read_bytes()).hexdigest(); redo = {int(x) for x in a.redo.split(",") if x.strip()}
         seen = D / "takes.json"; had = json.loads(seen.read_text("utf-8")) if seen.exists() else {}
-        keys = [hashlib.sha1(json.dumps([l["say"], round(l["until"] - l["at"], 3), who, text, a.model, a.steps], ensure_ascii=False).encode()).hexdigest() for l in lines]
+        keys = [hashlib.sha1(json.dumps([l["say"], l.get("pace", 1.0), round(l["until"] - l["at"], 3), who, text, a.model, a.steps], ensure_ascii=False).encode()).hexdigest() for l in lines]
         todo = [i for i in range(len(lines)) if i + 1 in redo or had.get(wavs[i].name) != keys[i] or not wavs[i].exists()]
         if todo:
             import torch
