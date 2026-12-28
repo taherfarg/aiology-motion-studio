@@ -17,13 +17,13 @@ ROOT = Path(__file__).resolve().parent.parent
 RATE, FASTEST = 48000, 1.3
 
 def trim(w, sr):
-    """Cut the silence round a take, leaving a breath of 30 ms."""
+    """Cut the silence round a take, leaving a breath, and the soft end of the last word."""
     w = np.asarray(w, dtype=np.float32).squeeze()
     if w.ndim > 1: w = w.mean(axis=int(w.shape[0] > w.shape[1]))
     n = max(1, int(sr * 0.01)); m = len(w) // n
     if not m: return w
-    e = np.sqrt((w[: m * n].reshape(m, n) ** 2).mean(1)); on = np.flatnonzero(e > max(e.max() * 0.02, 1e-4))
-    return w[max(0, (on[0] - 3) * n): (on[-1] + 4) * n] if len(on) else w
+    e = np.sqrt((w[: m * n].reshape(m, n) ** 2).mean(1)); on = np.flatnonzero(e > max(e.max() * 0.008, 1e-4))
+    return w[max(0, (on[0] - 3) * n): (on[-1] + 7) * n] if len(on) else w
 
 def speak(tts, line, voice, path, steps):
     """One line. Spoken naturally first; if that overruns its place in the film, asked again at the length it has."""
