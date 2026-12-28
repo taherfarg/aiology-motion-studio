@@ -46,9 +46,9 @@ def mix(film, lines, wavs, out, end):
         f = min(len(w) // 2, int(RATE * 0.008)); w[:f] *= np.linspace(0, 1, f); w[-f:] *= np.linspace(1, 0, f)
         a = int(line["at"] * RATE); w = w[: len(track) - a]; track[a: a + len(w)] += w
     peak = np.abs(track).max() or 1.0; sf.write(tmp, track * (0.9 / peak if peak > 0.9 else 1), RATE, subtype="FLOAT")
-    chain = "highpass=f=75,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120"; level = lambda af: float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(tmp), "-af", f"{af},ebur128", "-f", "null", "-"], stderr=subprocess.PIPE, check=True).stderr.decode("utf8", "ignore"))[-1])
+    chain = "pan=stereo|c0=c0|c1=c0,highpass=f=75,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120"; level = lambda af: float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(tmp), "-af", f"{af},ebur128", "-f", "null", "-"], stderr=subprocess.PIPE, check=True).stderr.decode("utf8", "ignore"))[-1])
     af = f"{chain},volume={-14 - level(chain):.2f}dB,alimiter=limit=0.8:level=0:attack=3:release=60"; af += f",volume={max(0.0, min(3.0, -14 - level(af))):.2f}dB,alimiter=limit=0.8:level=0"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-i", str(tmp), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", f"{af},aresample={RATE},pan=stereo|c0=c0|c1=c0", "-c:a", "aac", "-b:a", "192k", "-t", str(end), "-movflags", "+faststart", str(out)], check=True); tmp.unlink()
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-i", str(tmp), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", f"{af},aresample={RATE}", "-c:a", "aac", "-b:a", "192k", "-t", str(end), "-movflags", "+faststart", str(out)], check=True); tmp.unlink()
 
 def main():
     for s in (sys.stdout, sys.stderr): s.reconfigure(encoding="utf-8", errors="replace")
