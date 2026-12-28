@@ -9,6 +9,7 @@ import * as I from './ink';
 import { gear } from './geo';
 import { m as MAT } from './stuff';
 import { A, FIVE, T } from './time';
+import { fitK } from '../fit';
 import { beam, C, fit, lock, shake, sign, words, X as RX } from './type';
 
 const PI = Math.PI, rad = (d: number) => (d * PI) / 180, INKY = [0, 0.5, 3.4, 0], DARK = [0, 0.6, 3.6, 0];
@@ -20,7 +21,7 @@ const setup = (scale: number) => {
   P.pass = print(I.passportPage()); P.cover = print(I.passportCover()); P.card = print(I.cardFace()); P.label = print(I.label()); P.traces = print(I.traces()); P.secret = print(I.secret()); [0, 1, 2, 3].forEach((i) => { P['page' + i] = print(I.page(i)); });
   for (const w of ['سري']) { const q = I.word(w); WORDS[w] = { p: print(q.c), w: q.w }; } const L = I.letters('AIOLOGY', 1000, 'CairoV', 5, 1.5, 0.09, MAT.thinsteel); MARK = { mesh: x.mesh(L.k), w: L.w };
   BAG = x.keep(56, 84, 5, 900, () => { pack(at(), { shut: 1, hot: () => 1 }); });
-  g.font = 'CairoV'; const e = 5, all = g.width('AIOLOGY', e, 1000), hole = g.probe('O', 1000, 'hole'); COGS.push(...['AI', 'AIOL'].map((s, i): [number, number, number, number] => [-all / 2 + g.width(s, e, 1000) + hole.x * e, -hole.y * e, (Math.min(hole.w, hole.h) / 2) * e * 0.92, i ? -1 : 1])); g.font = 'Alm';
+  g.font = 'CairoV'; const e = 5, all = g.width('AIOLOGY', e, 1000), hole = g.probe('O', 1000, 'hole'); COGS.push(...[2, 4].map((n) => 'AIOLOGY'.slice(0, n)).map((s, i): [number, number, number, number] => [-all / 2 + g.width(s, e, 1000) + hole.x * e, -hole.y * e, (Math.min(hole.w, hole.h) / 2) * e * 0.92, i ? -1 : 1])); g.font = 'Alm';
 };
 
 // ---------------------------------------------------------------- the bag and what is in it
@@ -105,7 +106,7 @@ const act3 = (t: number) => {
 
 // ---------------------------------------------------------------- 4: why. The same bag, kept, looked at, learned from
 const COLS = 27, ROWS = 31, CW = 50, CH = 74; let AIM: Float32Array | null = null;
-const mask = () => { if (AIM) return AIM; const k = document.createElement('canvas'); k.width = COLS * 8; k.height = ROWS * 8 * (CH / CW); const c = k.getContext('2d', { willReadFrequently: true })!; c.fillStyle = '#000'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#fff'; c.font = '800 146px Alm'; c.textAlign = 'center'; c.direction = 'ltr'; c.fillText('AI', 103, 250); const d = c.getImageData(0, 0, k.width, k.height).data; AIM = new Float32Array(COLS * ROWS); for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) { let s = 0; const x0 = q * 8, y0 = Math.round((r * 8 * CH) / CW), h = Math.round((8 * CH) / CW); for (let y = 0; y < h; y++) for (let z = 0; z < 8; z++) s += d[((Math.min(k.height - 1, y0 + y)) * k.width + x0 + z) * 4] / 255; AIM[r * COLS + q] = cl((s / (8 * h) - 0.3) / 0.35); } return AIM; };
+const mask = () => { if (AIM) return AIM; const k = document.createElement('canvas'); k.width = COLS * 8; k.height = ROWS * 8 * (CH / CW); const c = k.getContext('2d', { willReadFrequently: true })!; c.fillStyle = '#000'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#fff'; c.font = '800 146px Alm'; c.textAlign = 'center'; c.direction = 'ltr'; const big = 'AI', q = fitK(big, (s) => c.measureText(s).width); c.font = `800 ${146 * q}px Alm`; if (/[\u0600-\u06ff]/.test(big)) c.direction = 'rtl'; c.fillText(big, 103, 250); const d = c.getImageData(0, 0, k.width, k.height).data; AIM = new Float32Array(COLS * ROWS); for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) { let s = 0; const x0 = q * 8, y0 = Math.round((r * 8 * CH) / CW), h = Math.round((8 * CH) / CW); for (let y = 0; y < h; y++) for (let z = 0; z < 8; z++) s += d[((Math.min(k.height - 1, y0 + y)) * k.width + x0 + z) * 4] / 255; AIM[r * COLS + q] = cl((s / (8 * h) - 0.3) / 0.35); } return AIM; };
 const act4 = (t: number) => {
   const u = t - A.why, W = mask(), zo = u < 105 ? mix(210, 330, smooth(seg(u, 0, 105))) * mix(0.55, 1, outE(seg(u, -2, 14))) : u < 150 ? 420 : 420 * (3560 / 420) ** whip(seg(u, 148, 196), 1.7), cx = mix(0, 0, 0), form = smooth(seg(u, 158, 186)), [sx, sy] = shake(t, A.why + 45, 10), rev = u >= 105 && u < 152;
   g.cam(-sx, -sy, 1); g.bg('#0A1322', C.night, 0, 150, 1300); const big = (s: string, y: number, size: number, a: number, o: number | undefined, c: string = C.white) => words(g, s, RX, y, fit(g, s, size), c, u - a, { out: o, beam: C.sign });

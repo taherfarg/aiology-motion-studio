@@ -1,6 +1,7 @@
 // Drawing engine for the journey film: easing, grain-shaded vector shapes, Arabic words, the nested zoom.
 export type Ctx = CanvasRenderingContext2D;
 export const W = 1080, H = 1920, TAU = Math.PI * 2;
+import { bare, fitK, was } from '../fit';
 export const K = {
   coral: '#FF6B4A', coralD: '#DB4327', coralDD: '#A92E18', coralL: '#FF9479', coralXL: '#FFC7B6',
   yellow: '#F5BB42', yellowD: '#DE9620', yellowL: '#FFD988', cream: '#FFF1D6',
@@ -84,7 +85,7 @@ export const cloud = (c: Ctx, x: number, y: number, s: number, fill: string, sh?
 // ---- type
 export const font = (size: number, weight = 700) => `${weight} ${size}px Cairo`;
 export const text = (c: Ctx, t: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'center') => {
-  c.font = font(size); c.textAlign = align; c.textBaseline = 'alphabetic'; c.direction = /[\u0600-\u06ff]/.test(t) ? 'rtl' : 'ltr'; c.fillStyle = color; c.fillText(t, x, y);
+  c.font = font(size); c.textAlign = align; c.textBaseline = 'alphabetic'; c.direction = /[\u0600-\u06ff]/.test(t) ? 'rtl' : 'ltr'; c.fillStyle = color; const k = fitK(t, (q) => c.measureText(q).width); if (k < 1) c.font = font(size * k); c.fillText(t, x, y);
 };
 
 export type Title = { lines: string[]; from: number; to: number; y: number; size: number; color: (f: number) => string; key?: string; box?: (f: number) => string; on?: (f: number) => string; push?: number; gap?: number };
@@ -95,8 +96,8 @@ export const title = (c: Ctx, f: number, t: Title) => {
   c.save(); c.globalAlpha = 1 - q ** 3; c.translate(W / 2, H * 0.52); c.scale(z, z); c.translate(-W / 2, -H * 0.52);
   let n = 0;
   t.lines.forEach((l, li) => {
-    c.font = font(t.size); const words = l.split(' '), sp = t.size * 0.27, pad = t.size * 0.2;
-    const isKey = (w: string) => !!t.key && w.replace(/[؟…،]/g, '') === t.key;
+    c.font = font(t.size); const fk = fitK(l, (q) => c.measureText(q).width); if (fk < 1) c.font = font(t.size * fk); const words = l.split(' '), key = t.lines.some((q) => was(q) !== undefined) && !t.lines.some((q) => q.split(' ').some((w) => bare(w) === t.key)) ? (li === t.lines.length - 1 ? bare(words[words.length - 1]) : '') : t.key, sp = t.size * 0.27, pad = t.size * 0.2;
+    const isKey = (w: string) => !!t.key && !!key && bare(w) === key;
     const ws = words.map((w) => c.measureText(w).width + (isKey(w) ? pad * 2 : 0));
     let x = W / 2 + (ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1)) / 2;
     const y = t.y + li * t.size * 1.42;
@@ -110,7 +111,7 @@ export const title = (c: Ctx, f: number, t: Title) => {
       c.save(); c.beginPath(); c.rect(cx - ws[i] / 2 - 30, y - t.size * 1.12, ws[i] + 60, t.size * 1.62); c.clip();
       c.translate(cx, y); if (k) { c.translate(0, -t.size * 0.34); c.rotate(-0.028); c.translate(0, t.size * 0.34); }
       c.translate(0, (1 - p) * t.size * 1.5); c.rotate((1 - p) * 0.12);
-      text(c, w, 0, 0, t.size, k ? t.on?.(f) ?? K.white : t.color(f)); c.restore();
+      text(c, w, 0, 0, t.size * Math.min(1, fk), k ? t.on?.(f) ?? K.white : t.color(f)); c.restore();
       x -= ws[i] + sp;
     });
   });

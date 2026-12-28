@@ -6,6 +6,12 @@
 
 [الفيديو الجديد (Premium v6 مع تصميم صوتي)](aiology-motion-studio/examples/episode-001/aiology-episode-001-premium-v6.mp4) · [الفيديو الصامت المحسّن](aiology-motion-studio/examples/episode-001/aiology-episode-001-director-v5.mp4) · [الإصدارات والملفات القابلة للتحميل](https://github.com/taherfarg/aiology-motion-studio/releases) · [دليل الاستخدام](docs/REUSE_GUIDE.md) · [تشغيله على جهاز تاني خطوة بخطوة](docs/SETUP_NEW_PC.ar.md)
 
+## قوالب الفيديوهات القصيرة
+
+[`aiology-next-word/`](aiology-next-word/) فيه 7 أفلام موشن جرافيك للتيك توك، وكل واحد فيهم قالب: تغيّر الكلام في ملف واحد ويطلعلك فيديو جديد بنفس الجرافيكس. [الشكل والخطوات](aiology-next-word/templates/README.md) · [إضافة صوتك](aiology-next-word/voice/README.md)
+
+![قالب أشعة المطار](aiology-next-word/templates/preview/xray.jpg)
+
 ## التشغيل
 
 المتطلبات: Node.js LTS متوافق مع `>=22.20.0`، وGit، وFFmpeg/FFprobe. النسخة المستخدمة في التحقق هي Node **24.21.0**. PowerShell 7 مطلوب لأوامر تثبيت الـ Skill على Windows؛ تشغيل npm مباشرة متاح أيضًا.

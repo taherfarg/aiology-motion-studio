@@ -21,8 +21,8 @@ const Plate: React.FC<{ from: number; to: number }> = ({ from, to }) => {
   const s = approach(f, from - 1, 3.4) * (1 - at(f, to - 9, 9, ease.in));
   return (
     <div dir="rtl" lang="ar" style={{ position: 'absolute', left: 150, right: 150, top: 700, padding: '44px 0 56px', borderRadius: 56, background: '#fff', boxShadow: '0 4px 10px rgba(59,44,77,.10), 0 40px 90px rgba(59,44,77,.28)', textAlign: 'center', fontFamily: 'Cairo', fontWeight: 700, color: C.ink, lineHeight: 1.45, transform: `scale(${s}) rotate(${(1 - s) * -5}deg)` }}>
-      <div style={{ fontSize: 76 }}>وبعد</div>
-      <div style={{ fontSize: 112 }}>ملايين الصور</div>
+      <div style={{ fontSize: 76 }}>{'وبعد'}</div>
+      <div style={{ fontSize: 112 }}>{'ملايين الصور'}</div>
     </div>
   );
 };

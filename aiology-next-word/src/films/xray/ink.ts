@@ -1,10 +1,11 @@
 // What is printed on things, in ink heavy enough to show: white on black canvases. And letters cut out of metal.
+import { fitK } from '../fit';
 import * as THREE from 'three';
 import { ext } from './geo';
 import { Kit } from './ray';
 import { m } from './stuff';
 type C = CanvasRenderingContext2D; const sheet = (w: number, h: number, k: number, fn: (c: C) => void) => { const q = document.createElement('canvas'); q.width = Math.round(w * k); q.height = Math.round(h * k); const c = q.getContext('2d')!; c.fillStyle = '#000'; c.fillRect(0, 0, q.width, q.height); c.scale(k, k); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; fn(c); return q; };
-const say = (c: C, t: string, x: number, y: number, s: number, w = 800, al: CanvasTextAlign = 'right', f = 'Alm') => { c.font = `${w} ${s}px ${f}`; c.direction = /[\u0600-\u06ff]/.test(t) ? 'rtl' : 'ltr'; c.textAlign = al; c.textBaseline = 'alphabetic'; c.fillText(t, x, y); };
+const say = (c: C, t: string, x: number, y: number, s: number, w = 800, al: CanvasTextAlign = 'right', f = 'Alm') => { c.font = `${w} ${s}px ${f}`; c.direction = /[\u0600-\u06ff]/.test(t) ? 'rtl' : 'ltr'; c.textAlign = al; c.textBaseline = 'alphabetic'; const k = fitK(t, (q) => c.measureText(q).width); if (k < 1) c.font = `${w} ${s * k}px ${f}`; c.fillText(t, x, y); };
 const r0 = (i: number, j = 0) => { const s = Math.sin(i * 12.9898 + j * 78.233 + 3.1) * 43758.5453; return s - Math.floor(s); };
 const lines = (c: C, x: number, y: number, w: number, n: number, gap: number, th: number, seed: number) => { for (let i = 0; i < n; i++) { let X = x; const L = w * (i === n - 1 ? 0.5 : 0.86 + 0.14 * r0(i, seed)); while (X > x - L) { const q = 0.5 + 1.4 * r0(i * 31 + X * 7, seed); c.fillRect(Math.max(x - L, X - q), y + i * gap, Math.min(q, X - x + L), th); X -= q + 0.3; } } };
 const face = (c: C, x: number, y: number, s: number) => { c.beginPath(); c.ellipse(x, y - s * 0.18, s * 0.2, s * 0.26, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - s * 0.42, y + s * 0.5); c.bezierCurveTo(x - s * 0.42, y + s * 0.16, x - s * 0.2, y + s * 0.12, x, y + s * 0.12); c.bezierCurveTo(x + s * 0.2, y + s * 0.12, x + s * 0.42, y + s * 0.16, x + s * 0.42, y + s * 0.5); c.closePath(); c.fill(); };

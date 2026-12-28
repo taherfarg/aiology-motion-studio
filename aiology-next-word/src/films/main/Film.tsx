@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame } from 'remotion';
 import { approach, at, ease, GLView } from '../../kit';
+import { bare, was } from '../fit';
 import { T } from './timeline';
 import { build, C, draw } from './world';
 
@@ -41,7 +42,10 @@ type Mark = { word: string; color: string };
 export const Title: React.FC<{ text: string; from: number; to: number; mark?: Mark; size?: number; top?: number; gap?: number }> = ({ text, from, to, mark, size = 80, top = 270, gap = 3.2 }) => {
   const f = useCurrentFrame();
   if (f < from || f >= to) return null;
-  const lines = text.split('\n');
+  const lines = text.split('\n'), all = text.split(/[\n ]/), old = was(text);
+  // a swapped line keeps its marked word if it still has it, else marks its last word, and never grows wider than the old one
+  const word = mark && old !== undefined && !all.some((w) => bare(w) === mark.word) ? bare(all[all.length - 1]) : mark?.word, longest = (s: string) => Math.max(...s.split('\n').map((l) => l.length));
+  if (old !== undefined) size *= Math.min(1, Math.max(longest(old), 14) / longest(text));
   let n = -1;
   return (
     <div dir="rtl" lang="ar" style={{ position: 'absolute', top, left: 90, right: 90, textAlign: 'center', fontFamily: 'Cairo', fontWeight: 700, fontSize: size, lineHeight: 1.5, color: C.ink }}>
@@ -51,7 +55,7 @@ export const Title: React.FC<{ text: string; from: number; to: number; mark?: Ma
             n++;
             const p = approach(f, from - 1 + n * gap, 3.6);
             const q = at(f, to - 11 + n * 0.5, 9, ease.in);
-            const hit = mark && w.replace(/[،؟.…]/g, '') === mark.word;
+            const hit = mark && bare(w) === word;
             const latin = /[A-Za-z]/.test(w);
             return (
               <React.Fragment key={wi}>
@@ -77,7 +81,7 @@ const Note: React.FC<{ from: number; to: number }> = ({ from, to }) => {
   const p = approach(f, from, 4) * (1 - at(f, to - 9, 9, ease.in));
   return (
     <div dir="rtl" lang="ar" style={{ position: 'absolute', top: 1560, left: 0, right: 0, textAlign: 'center', overflow: 'hidden', fontFamily: 'Cairo', fontWeight: 600, fontSize: 40, lineHeight: 1.6, color: '#646464' }}>
-      <span style={{ display: 'inline-block', transform: `translateY(${(1 - p) * 110}%)` }}>الأرقام هنا للتوضيح</span>
+      <span style={{ display: 'inline-block', transform: `translateY(${(1 - p) * 110}%)` }}>{'الأرقام هنا للتوضيح'}</span>
     </div>
   );
 };

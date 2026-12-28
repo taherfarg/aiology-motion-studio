@@ -1,6 +1,7 @@
 // Offline-style renderer on WebGL: every frame averages many instants, each with its own time, lens point and light
 // direction. That one loop gives motion blur, depth of field, soft shadows, ambient occlusion and antialiasing.
 import * as THREE from 'three';
+import { fitK } from '../fit';
 
 export const W = 1080, H = 1920;
 export const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -135,4 +136,4 @@ export class Offline {
 
 // ---------------------------------------------------------------- textures and Arabic
 export const canvasTex = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, srgb = true) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const c = k.getContext('2d')!; draw(c); const t = new THREE.CanvasTexture(k); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
-export const write = (c: CanvasRenderingContext2D, t: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'center', weight = 700) => { c.font = `${weight} ${size}px Cairo`; c.textAlign = align; c.textBaseline = 'alphabetic'; c.direction = /[\u0600-\u06ff]/.test(t) ? 'rtl' : 'ltr'; c.fillStyle = color; c.fillText(t, x, y); };
+export const write = (c: CanvasRenderingContext2D, t: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'center', weight = 700) => { c.font = `${weight} ${size}px Cairo`; c.textAlign = align; c.textBaseline = 'alphabetic'; c.direction = /[\u0600-\u06ff]/.test(t) ? 'rtl' : 'ltr'; c.fillStyle = color; const k = fitK(t, (q) => c.measureText(q).width); if (k < 1) c.font = `${weight} ${size * k}px Cairo`; c.fillText(t, x, y); };

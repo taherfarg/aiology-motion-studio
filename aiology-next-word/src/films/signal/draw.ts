@@ -2,6 +2,7 @@
 import { cl, Offline, outQ, seg, Shot, smooth, H, W, inQ } from './gl';
 import { buildCity } from './city'; import { buildGlobe } from './globe'; import { buildFibre } from './fibre'; import { buildHall } from './hall'; import { buildBoard } from './board'; import { buildMatrix } from './matrix'; import { buildLines, buildMark } from './words';
 import { T } from './time';
+import { fitK } from '../fit';
 const make = { city: buildCity, globe: buildGlobe, fibre: buildFibre, hall: buildHall, board: buildBoard, matrix: buildMatrix, lines: buildLines, mark: buildMark }; type Made = { [K in keyof typeof make]: ReturnType<(typeof make)[K]> }; const made: Partial<Made> = {}; const w = <K extends keyof typeof make>(k: K): Made[K] => (made[k] ??= make[k]() as never) as Made[K];
 const re = (f: number, a: number, b: number, from: number, to: number) => from + (to - from) * ((f - a) / (b - a));
 const B = T.back;
@@ -23,7 +24,7 @@ const TITLES: Title[] = [
 ];
 const titles = (c: CanvasRenderingContext2D, f: number) => TITLES.forEach((t) => {
   if (f < t.a || f > t.b + 9) return; if (t.a === T.home + 4 && [T.w2, T.w3, T.w4].some((x) => f >= x - 8 && f < x)) return; c.save(); c.font = `700 ${t.size}px Cairo`; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.direction = 'rtl'; const lh = t.size * 1.16; let n = 0; const out = inQ(seg(f, t.b, t.b + 8), 3);
-  t.lines.forEach((ln, li) => { const words = ln.split(' '), sp = c.measureText(' ').width, wd = words.map((q) => c.measureText(q).width); let x = t.lines.length > 1 ? W - 96 : (W + wd.reduce((p, q) => p + q, 0) + sp * (words.length - 1)) / 2; words.forEach((q, i) => { const u = seg(f, t.a + n * 3, t.a + n * 3 + 16), k = outQ(u, 4.5), y = t.y + li * lh; c.save(); c.beginPath(); c.rect(x - wd[i] - 40, y - t.size * 1.06, wd[i] + 80, t.size * 1.5); c.clip(); c.fillStyle = t.ink ?? '#FFFFFF'; c.globalAlpha = cl(u * 5); if (!t.ink) { c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 36; } c.fillText(q, x, y + (1 - k) * t.size * 1.5 - out * t.size * 1.7); c.restore(); x -= wd[i] + sp; n++; }); }); c.restore();
+  t.lines.forEach((ln, li) => { c.font = `700 ${t.size}px Cairo`; const fk = fitK(ln, (q) => c.measureText(q).width); if (fk < 1) c.font = `700 ${t.size * fk}px Cairo`; const words = ln.split(' '), sp = c.measureText(' ').width, wd = words.map((q) => c.measureText(q).width); let x = t.lines.length > 1 ? W - 96 : (W + wd.reduce((p, q) => p + q, 0) + sp * (words.length - 1)) / 2; words.forEach((q, i) => { const u = seg(f, t.a + n * 3, t.a + n * 3 + 16), k = outQ(u, 4.5), y = t.y + li * lh; c.save(); c.beginPath(); c.rect(x - wd[i] - 40, y - t.size * 1.06, wd[i] + 80, t.size * 1.5); c.clip(); c.fillStyle = t.ink ?? '#FFFFFF'; c.globalAlpha = cl(u * 5); if (!t.ink) { c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 36; } c.fillText(q, x, y + (1 - k) * t.size * 1.5 - out * t.size * 1.7); c.restore(); x -= wd[i] + sp; n++; }); }); c.restore();
 });
 export const frame = (out: CanvasRenderingContext2D, f: number, n = samples(f), scale = 1) => {
   if (!R) { gl = document.createElement('canvas'); R = new Offline(gl, scale); }
