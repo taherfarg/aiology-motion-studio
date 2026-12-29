@@ -7,6 +7,7 @@
     "شيل": "شِيل",
     "وشيل": "وشِيل"
   },
+  "cues": "scan@4 typing@8x60 denied@66 fly@87 scan@90*0.8 belt@92 tick@130 alert@141 fly@171*1.2 thump@186*0.6 tick@195 lock@204 denied@207 fly@241 thump@246*0.6 flip@250 tick@255 denied@267 fly@301 move@303 thump@306*0.6 tick@315 denied@327 fly@361 thump@366*0.6 paper@372 tick@375 denied@387 fly@421 pop@424 thump@426*0.6 pop@430 tick@435 denied@447 slam@480 thump@525 fly@583 thump@588*0.7 riser@650 slam@654 fly@690 stamp@692 move@730 pen@742 pen@754 fly@780 stamp@782 switch@799 fly@840 stamp@842 tictac@846 fly@899 slam@914 ding@914 tick@930 fly@966 scan@975 logo@1006 sign@1018",
   "lines": [
     { "at": 0.15, "until": 2.95, "say": "خمس حاجات متكتبهاش للـ AI!" },
     { "at": 3.2, "until": 5.95, "say": "رسالتك زي الشنطة. تعالى نفتّشها." },

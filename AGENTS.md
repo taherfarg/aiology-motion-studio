@@ -4,7 +4,7 @@ The production project is aiology-motion-studio/. Read its AGENTS.md and use its
 
 ## Short-film templates
 
-aiology-next-word/ holds finished 9:16 films that are also templates. For "make a video like X" or new words in an existing look, do not copy a film's code: `node scripts/make.mjs new <template> <name>`, edit only the `to` values in videos/<name>.json, check `look`, then `film`. See aiology-next-word/templates/README.md. Voice-over: aiology-next-word/voice/README.md. Never commit voice recordings or generated speech; this repository is public.
+aiology-next-word/ holds finished 9:16 films that are also templates. For "make a video like X" or new words in an existing look, do not copy a film's code: `node scripts/make.mjs new <template> <name>`, edit only the `to` values in videos/<name>.json, check `look`, then `film`. See aiology-next-word/templates/README.md. New films with voice-over and sound effects (paper collage, the voice leads the picture): aiology-next-word/src/films/series/BRIEF.md. Voice-over: aiology-next-word/voice/README.md. Never commit voice recordings, generated speech or sound-effect files; this repository is public.
 
 ## CodeGraph
 

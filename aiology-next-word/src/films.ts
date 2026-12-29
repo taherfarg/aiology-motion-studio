@@ -8,6 +8,7 @@ import { Film as Lie, duration as lieDuration } from './films/lie/Film';
 import { Film as Collage, duration as collageDuration } from './films/collage/Film';
 import { Film as Studio, duration as studioDuration } from './films/studio/Film';
 import { Film as Xray, duration as xrayDuration } from './films/xray/Film';
+import { SERIES } from './films/series/Film';
 import { ReelType, reelTypeDuration } from './films/library/ReelType';
 import { ReelTurns, reelTurnsDuration } from './films/library/ReelTurns';
 import { ReelFx, reelFxDuration } from './films/library/ReelFx';
@@ -28,6 +29,8 @@ export const FILMS: Record<string, { component: React.FC; duration: number; fps:
   collage: { component: Collage, duration: collageDuration, fps: 30, width: 1080, height: 1920 },
   studio: { component: Studio, duration: studioDuration, fps: 30, width: 1080, height: 1920 },
   xray: { component: Xray, duration: xrayDuration, fps: 30, width: 1080, height: 1920 },
+  // the talking films, one for each voice/series/<name>.json
+  ...SERIES,
   // the motion library's reels: every piece of a category, named, in catalogue order (frames.mjs library --strip <Name>)
   'library-type': { component: ReelType, duration: reelTypeDuration, fps: 30 },
   'library-turns': { component: ReelTurns, duration: reelTurnsDuration, fps: 30 },

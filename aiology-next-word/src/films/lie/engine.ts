@@ -128,5 +128,7 @@ const ICONS: Record<string, (c: CanvasRenderingContext2D) => void> = {
   link: (c) => { c.lineWidth = 9; c.save(); c.rotate(-0.785); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 5, -13); c.lineTo(s * 20, -13); c.arc(s * 20, 0, 13, -Math.PI / 2, Math.PI / 2, s < 0); c.lineTo(s * 5, 13); c.stroke(); } c.beginPath(); c.moveTo(-12, 0); c.lineTo(12, 0); c.stroke(); c.restore(); },
   arrow: (c) => { c.lineWidth = 7; c.beginPath(); c.moveTo(-22, -36); c.lineTo(-22, 26); c.lineTo(-7, 12); c.lineTo(3, 36); c.lineTo(15, 31); c.lineTo(5, 8); c.lineTo(26, 8); c.closePath(); c.fill(); c.stroke(); },
   arrowIn: (c) => { c.beginPath(); c.moveTo(-22, -36); c.lineTo(-22, 26); c.lineTo(-7, 12); c.lineTo(3, 36); c.lineTo(15, 31); c.lineTo(5, 8); c.lineTo(26, 8); c.closePath(); c.fill(); },
+  star: (c) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 19 : 44; c.lineTo(Math.cos(a) * r, 3 + Math.sin(a) * r); } c.closePath(); c.fill(); c.lineWidth = 5; c.stroke(); },
+  play: (c) => { c.lineWidth = 10; c.beginPath(); c.moveTo(-18, -26); c.lineTo(28, 0); c.lineTo(-18, 26); c.closePath(); c.fill(); c.stroke(); },
   spark: (c) => { c.beginPath(); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; c.lineTo(Math.cos(a) * 42, Math.sin(a) * 42); c.quadraticCurveTo(0, 0, Math.cos(a + Math.PI / 2) * 42, Math.sin(a + Math.PI / 2) * 42); } c.fill(); },
 };

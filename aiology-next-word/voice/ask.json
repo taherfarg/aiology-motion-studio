@@ -5,6 +5,7 @@
     "وريه": "وَرِّيه",
     "قوله": "قُولُّه"
   },
+  "cues": "paper@1 thump@3 pen@45 thump@45*0.5 pen@50 turn-d@75 tick@79 slam@82 ring@105*0.8 turn-u@150 tick@154 slam@157 tape-rip@178 thump@185 turn-l@225 tick@229 slam@232 stamp@240 stamp@247.5 stamp@255 stamp@262.5 turn-r@285 slam@292 stamp@294 strip@315 turn-d@375 slam@382 stamp@384 dart@406 strip@420 turn-l@465 slam@472 stamp@474 shutter@495 eject@498 turn-u@555 slam@562 stamp@564 tape-rip@569 strip@585 turn-r@645 paper@646 strip@655 strip@662.5 strip@670 strip@677.5 slam@689 pen@711 pen@726 pen@741 pen@756 turn-d@795 tick@799 slam@802 count@819 count@827 count@835 count@843 ding@855 turn-l@915 tick@919 slam@922 strip@945 logo@1001 sign@1018",
   "lines": [
     { "at": 0.15, "until": 2.45, "say": "إجابة الـ AI طلعت وحشة؟" },
     { "at": 2.6, "until": 4.95, "say": "غالبًا المشكلة إن سؤالك ناقص." },
