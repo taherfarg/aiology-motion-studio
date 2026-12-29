@@ -1,10 +1,23 @@
-# صوتك على الفيديو
+# صوت على الفيديو
 
-السكريبت ده بيقرا كلام الفيديو بصوتك المستنسخ عن طريق [voicetut-tts](https://pypi.org/project/voicetut-tts/)، ويحط كل جملة في وقتها، ويظبط مستوى الصوت، ويطلع فيديو جاهز. الصورة مبتتغيّرش.
+السكريبت ده بيقرا كلام الفيديو، ويحط كل جملة في وقتها، ويظبط مستوى الصوت، ويطلع فيديو جاهز. الصورة مبتتغيّرش. فيه طريقتين: صوت من جوجل، أو صوتك المستنسخ.
 
 كلام الفيديوهات: [`xray.json`](xray.json) (أشعة المطار) و[`ask.json`](ask.json) (بوسترات اسأل صح).
 
-## التشغيل
+## صوت من جوجل
+
+بيستخدم `gemini-3.8-flash-tts`. محتاج مفتاح Gemini API عليه رصيد (الفيديو بيكلّف حوالي سنت واحد)، وPython معاه `numpy` و`soundfile`، وFFmpeg.
+
+```
+python voice/speak.py xray --google Puck
+python voice/speak.py ask --google Puck
+```
+
+المفتاح بيتقري من `GEMINI_API_KEY`. متكتبوش في أي ملف هنا، لأن المستودع عام. أصوات تانية تجرّبها: `Charon` و`Achird` و`Fenrir` و`Sulafat`.
+
+## صوتك المستنسخ
+
+عن طريق [voicetut-tts](https://pypi.org/project/voicetut-tts/).
 
 شغّله على جهازك، بنفس الـ Python اللي متسطّب عليه voicetut-tts (فعّل الـ venv بتاعه الأول). محتاج FFmpeg كمان.
 
