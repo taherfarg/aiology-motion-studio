@@ -6,7 +6,7 @@
 
 DIR holds recordings from Mixkit (free to use in a video, not to be passed on as files, so never committed) named <id>.wav; ids are in POOL.
 A clip is placed by its measured attack or peak, not by where the file starts. The effects step back while the voice speaks:
-a little everywhere, more where consonants live. Master -14 LUFS, -1.5 dBTP, picture untouched.
+a little everywhere, more where consonants live. Master -14 LUFS, -1.5 dB peak.
 """
 import argparse, json, re, subprocess
 from pathlib import Path
@@ -148,6 +148,9 @@ def main():
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-af", af, "-ar", str(RATE), str(D / "mix.wav")], check=True); tmp.unlink(); print(a.name, "mix", lufs(D / "mix.wav"), "effects alone", lufs(D / "fx.wav"))
     if a.audio: return
     film = Path(a.film) if a.film else ROOT / "out" / f"{a.name}.mp4"; out = Path(a.out) if a.out else ROOT / "out" / f"{a.name}-final.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-i", str(D / "mix.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(out)], check=True); print(out)
+    rate = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=bit_rate", "-of", "csv=p=0", str(film)], stdout=subprocess.PIPE, check=True).stdout)
+    # a master straight from the renderer is some 100 Mbit/s: made ready to upload; anything already compressed is copied as it is
+    picture = ["-c:v", "copy"] if rate < 2e7 else ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "12M", "-bufsize", "20M", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-i", str(D / "mix.wav"), "-map", "0:v", "-map", "1:a", *picture, "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(out)], check=True); print(out)
 
 if __name__ == "__main__": main()
