@@ -9,11 +9,11 @@
 بيستخدم `gemini-3.8-flash-tts`. محتاج مفتاح Gemini API عليه رصيد (الفيديو بيكلّف حوالي سنت واحد)، وPython معاه `numpy` و`soundfile`، وFFmpeg.
 
 ```
-python voice/speak.py xray --google Puck
-python voice/speak.py ask --google Puck
+python voice/speak.py xray --google Algenib
+python voice/speak.py ask --google Algenib
 ```
 
-المفتاح بيتقري من `GEMINI_API_KEY`. متكتبوش في أي ملف هنا، لأن المستودع عام. أصوات تانية تجرّبها: `Charon` و`Achird` و`Fenrir` و`Sulafat`.
+المفتاح بيتقري من `GEMINI_API_KEY`. متكتبوش في أي ملف هنا، لأن المستودع عام. بيقرا الكلام كله في نَفَس واحد، فالنتيجة بتختلف شوية كل مرة: لو الأداء مش عاجبك امسح `out/voice/xray` وشغّله تاني. أصوات تانية تجرّبها: `Zubenelgenubi` و`Iapetus` و`Sulafat`.
 
 ## صوتك المستنسخ
 
