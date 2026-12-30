@@ -17,7 +17,9 @@ Eight vertical AIOLOGY films, 1080 × 1920, 30 fps, Egyptian Arabic voice-over w
 
 **The picture calls the sounds.** Every helper in `kit.ts` that makes something land also says so (`sfx(role, frame, gain, side)`). `scripts/cues.mjs` reads that list from the drawing code and `voice/sound.py` plays a recording for each entry, its attack on that frame. The same list shakes the camera and sets the motion blur, so they cannot drift apart.
 
-**Characters.** The robot photographs are the AI, the wooden mannequin is you.
+**Characters.** The white android (`ai1`–`ai6`, `aiglitch`) and its hand (`aigrip`, `aipoint`, `aithumb`, `aiwrite`, `sixai`) are the AI: 3D models posed and lit in Blender, then treated like the photographs. You are a studio photograph of a real person. No toy robots, mannequins or clip art: next to real photographs they look cheap.
+
+**Cut-outs.** 1300 px or taller, strong contrast, no colour halo in the hair. A photograph that ends in a straight crop gets a torn paper edge with a white rim. Every image a sheet draws is named in the film's `assets`.
 
 **Safe area.** Every word to be read sits inside 60–960 × 108–1600 px, clear of what TikTok, Reels and Shorts lay over a video. The foot of the page is decoration.
 
@@ -41,7 +43,9 @@ Remotion shows them as `say-voice`, `say-fake` and so on. `kit.ts` has the helpe
 
 ## Credits
 
-Photographs from Pexels (Pexels License: free to use and edit, credit not required), background removed, black and white, in `public/collage/`. Photo numbers: handset 821754, wooden hand 10029709, mirror 6059749, lock 16564254, microphone 7564375, clock 18911015, brain 15410078, books 41357933, stack 41276488, gloves 6296062, trophy 10435675, case 11623262, washer 4700384, eggs 19891628, receipt 4959907, plug 14071432, scissors 211710, typewriter 31608387, robots 8294568 8294625 8294592, mannequins 12266786 9129096 11348067 20385167, masks 3470618, cassette 3920974 (brand covered), puzzle 9227506, bulb 577528, balloon 4046701, cheese 4187779, tomato 28971157, open book 17165091, pencil 7917565, viewer 14749287, pills 5207333, thumb 7718876, tin robot 4102557. The rest come from the earlier posters (`../collage/BRIEF.md`).
+Photographs from Pexels (Pexels License: free to use and edit, credit not required), background removed, black and white, in `public/collage/`. Photo numbers: handset 821754, mirror 6059749, lock 16564254, microphone 7564375, clock 18911015, brain 15410078, books 41357933, stack 41276488, gloves 6296062, trophy 10435675, case 11623262, washer 4700384, eggs 19891628, receipt 4959907, plug 14071432, scissors 211710, typewriter 31608387, masks 3470618, cassette 3920974 (brand covered), bulb 577528, balloon 4046701, cheese 4187779, open book 17165091, pencil 7917565, viewer 14749287, pills 5207333, people 8422379 8422384 8422396 8638703 8638700 8638713 33715992 33715995 5856084 7544751 11527816 7544757 40065291, thumb 7298466, tomatoes 28971157. The rest come from the earlier posters (`../collage/BRIEF.md`).
+
+3D models, CC BY 4.0, edited (posed, relit, black and white): the android is "Portrait From The Future" by Quickhatch_art, the hand is "Robotic Hand" by SeanNicolas, both published on Sketchfab and taken from the Objaverse collection. The last sheet of each film that shows them carries the credit; keep that line. The models are not in this repository. The puzzle pieces were made for these films.
 
 Sound effects from Mixkit (Mixkit Sound Effects Free License), numbers in `voice/sound.py`. The recordings are not in this repository. Voice: Google `gemini-3.8-flash-tts`, voice `Algenib`; also not in this repository.
 
